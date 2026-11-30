@@ -4,14 +4,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class NavigationPolicyTest {
-    private fun check(url: String, want: Navigation) = assertEquals(url, want, NavigationPolicy.decide(url))
+    private val server = ServerOrigin.parse("https://todo.example.com").getOrThrow()
+
+    private fun check(url: String, want: Navigation) = assertEquals(url, want, NavigationPolicy.decide(url, server))
 
     @Test
-    fun theAppsOwnPagesStayInTheApp() {
-        check("https://appassets.androidplatform.net/", Navigation.IN_APP)
-        check("https://appassets.androidplatform.net/#add=do", Navigation.IN_APP)
-        check("https://APPASSETS.androidplatform.net:443/assets/index.js", Navigation.IN_APP)
-        check("blob:https://appassets.androidplatform.net/0b1c", Navigation.IN_APP)
+    fun theServersOwnPagesStayInTheApp() {
+        check("https://todo.example.com/", Navigation.IN_APP)
+        check("https://todo.example.com/#add=do", Navigation.IN_APP)
+        check("https://TODO.example.com:443/assets/index.js", Navigation.IN_APP)
+        check("blob:https://todo.example.com/0b1c", Navigation.IN_APP)
         check("data:application/json;base64,AAAA", Navigation.IN_APP)
         check("about:blank", Navigation.IN_APP)
     }
@@ -20,10 +22,10 @@ class NavigationPolicyTest {
     fun otherSitesGoToThePhone() {
         check("https://github.com/chinmay28/todo-matrix", Navigation.EXTERNAL)
         // Same host, not the same origin.
-        check("http://appassets.androidplatform.net/", Navigation.EXTERNAL)
-        check("https://appassets.androidplatform.net:8443/", Navigation.EXTERNAL)
-        check("https://evil@appassets.androidplatform.net/", Navigation.EXTERNAL)
-        check("https://appassets.androidplatform.net.evil.example/", Navigation.EXTERNAL)
+        check("http://todo.example.com/", Navigation.EXTERNAL)
+        check("https://todo.example.com:8443/", Navigation.EXTERNAL)
+        check("https://evil@todo.example.com/", Navigation.EXTERNAL)
+        check("https://todo.example.com.evil.example/", Navigation.EXTERNAL)
         check("mailto:someone@example.com", Navigation.EXTERNAL)
         check("market://details?id=x", Navigation.EXTERNAL)
     }

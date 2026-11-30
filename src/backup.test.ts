@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { BACKUP_FORMAT, backupFileName, fromBackup, toBackup } from './backup.js';
 import type { Task } from './types.js';
@@ -46,4 +48,19 @@ describe('backup', () => {
   it('names the file after the local day', () => {
     expect(backupFileName(new Date(2026, 0, 5, 23, 59))).toBe('todo-matrix-2026-01-05.json');
   });
+});
+
+// The contract with the Android app's phone mode, which writes and reads
+// these same files (apps/android/core BackupTest checks them too): a backup
+// it exports must be byte for byte the one this module would write.
+describe('backup files shared with the Android app', () => {
+  for (const name of ['backup-golden.json', 'backup-empty.json']) {
+    it(`writes ${name} exactly`, () => {
+      const text = readFileSync(join(process.cwd(), 'apps/android/core/src/test/resources', name), 'utf8');
+      const result = fromBackup(text);
+      expect(result).toMatchObject({ ok: true, skipped: 0 });
+      if (!result.ok) return;
+      expect(toBackup(result.tasks, new Date(JSON.parse(text).exportedAt))).toBe(text);
+    });
+  }
 });

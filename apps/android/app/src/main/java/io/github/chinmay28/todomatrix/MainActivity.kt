@@ -1,58 +1,85 @@
 package io.github.chinmay28.todomatrix
 
-import android.annotation.SuppressLint
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.view.View
-import android.webkit.MimeTypeMap
 import android.webkit.ValueCallback
-import android.webkit.WebChromeClient
-import android.webkit.WebResourceError
-import android.webkit.WebResourceRequest
-import android.webkit.WebResourceResponse
-import android.webkit.WebSettings
-import android.webkit.WebView
-import android.webkit.WebViewClient
-import android.widget.TextView
 import android.widget.Toast
-import androidx.activity.OnBackPressedCallback
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.webkit.WebViewAssetLoader
-import io.github.chinmay28.todomatrix.core.AcceptTypes
-import io.github.chinmay28.todomatrix.core.AppOrigin
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import io.github.chinmay28.todomatrix.core.AppMode
+import io.github.chinmay28.todomatrix.core.Backup
+import io.github.chinmay28.todomatrix.core.Action
 import io.github.chinmay28.todomatrix.core.Launch
 import io.github.chinmay28.todomatrix.core.Launches
-import io.github.chinmay28.todomatrix.core.Navigation
-import io.github.chinmay28.todomatrix.core.NavigationPolicy
-import org.json.JSONObject
+import io.github.chinmay28.todomatrix.core.Legacy
+import io.github.chinmay28.todomatrix.core.ModeState
+import io.github.chinmay28.todomatrix.core.Modes
+import io.github.chinmay28.todomatrix.core.Screen
+import io.github.chinmay28.todomatrix.core.Switch
+import io.github.chinmay28.todomatrix.ui.AddRequest
+import io.github.chinmay28.todomatrix.ui.DevFlashOverlay
+import io.github.chinmay28.todomatrix.ui.PhoneActions
+import io.github.chinmay28.todomatrix.ui.PhoneApp
+import io.github.chinmay28.todomatrix.ui.ServerScreen
+import io.github.chinmay28.todomatrix.ui.SetupScreen
+import io.github.chinmay28.todomatrix.ui.Tm
+import io.github.chinmay28.todomatrix.ui.TodoMatrixTheme
+import java.io.ByteArrayInputStream
+import java.io.File
+import java.time.Instant
+import java.time.LocalDate
+import kotlin.concurrent.thread
 
 /**
- * The app: To Do Matrix's own web app, from inside the APK, in a web view.
+ * The app's one activity, and the one place modes are switched.
  *
- * Everything the matrix does in a browser it does here, because it is the
- * same page, built by `npm run build:android` and served from the APK's
- * assets on a fixed https origin ([AppOrigin]) so its localStorage — where
- * the tasks are — persists across launches and upgrades. No server, no
- * network. What the app adds is what a browser would have and a web view
- * does not (Downloads and the share sheet for the backup, a file picker for
- * its import), and what only an app can do: launcher shortcuts and text
- * shared from other apps open the add sheet pre-set, through the page's
- * #add hash ([Launch]), and the home-screen widget shows the counts.
+ * A launch shows what [Modes.screen] says: the first screen (SAND Vault's
+ * two cards) until it has been answered, then straight into the chosen mode
+ * — the native phone app ([PhoneApp]) or a server's page ([ServerWeb]).
+ * Either mode switches to the other in one tap (its mode badge, its menu,
+ * the launcher's "Switch to …" shortcut), and a switch only changes which
+ * mode is remembered: each mode's data stays exactly where it is.
+ *
+ * Launcher shortcuts, shared text and the widget's cells arrive here as
+ * intents ([Launches]) and open the add sheet in the mode they name, or the
+ * one in use.
  */
-class MainActivity : AppCompatActivity() {
-    private lateinit var web: WebView
-    private lateinit var status: View
-    private lateinit var assets: WebViewAssetLoader
-    private var bridge: PageBridge? = null
-    private var loaded = false
-    private var pendingFiles: ValueCallback<Array<Uri>>? = null
+class MainActivity : ComponentActivity() {
+    private val app by lazy { TodoMatrixApp.of(this) }
 
+    private var modeState by mutableStateOf(ModeState())
+
+    /** What is showing; null while an earlier version's tasks are being brought across. */
+    private var screen by mutableStateOf<Screen?>(null)
+    private var addRequest by mutableStateOf<AddRequest?>(null)
+    private var serverFailed by mutableStateOf<String?>(null)
+    private var flash by mutableStateOf(false)
+    private var seq = 0
+
+    private var server: ServerWeb? = null
+
+    /** A launch that arrived before there was a mode to show it in. */
+    private var pending: Launch? = null
+
+    private var pendingFiles: ValueCallback<Array<Uri>>? = null
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val cb = pendingFiles ?: return@registerForActivityResult
         pendingFiles = null
@@ -66,46 +93,92 @@ class MainActivity : AppCompatActivity() {
         cb.onReceiveValue(uris)
     }
 
+    private var importMessage: ((String) -> Unit)? = null
+    private val pickBackup = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val say = importMessage ?: return@registerForActivityResult
+        importMessage = null
+        if (uri != null) importFrom(uri, say)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContentView(R.layout.activity_main)
-        web = findViewById(R.id.web)
-        status = findViewById(R.id.status)
-        findViewById<View>(R.id.retry).setOnClickListener { open(null) }
-
-        // The page lays itself out for the screen it is given; the bars and
-        // the keyboard are kept out of it here.
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { v, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout() or WindowInsetsCompat.Type.ime())
-            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
-            WindowInsetsCompat.CONSUMED
+        modeState = app.modes.load()
+        // A launch that recreated the activity (a theme change) was already taken.
+        val fresh = savedInstanceState == null
+        if (!modeState.legacyDone) {
+            val blocking = modeState.mode == null
+            if (!blocking) show(Modes.screen(modeState))
+            if (fresh) pending = launchOf(intent)
+            LegacyReader(this) { found -> migrated(found, blocking) }.start()
+        } else {
+            show(Modes.screen(modeState))
+            if (fresh) take(intent)
         }
-
-        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
-            override fun handleOnBackPressed() {
-                if (loaded && web.canGoBack()) web.goBack() else finish()
-            }
-        })
-
-        assets = AppAssets.loader(this)
-        setUpWebView()
-        // A launch that recreated the activity (a theme change) was already
-        // taken; only a fresh start reads the intent.
-        open(if (savedInstanceState == null) launchOf(intent) else null)
+        Shortcuts.update(this, modeState.mode)
+        setContent { TodoMatrixTheme { Root() } }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        launchOf(intent)?.let { open(it) }
+        take(intent)
     }
 
     override fun onDestroy() {
-        bridge?.close()
-        if (::web.isInitialized) web.destroy()
+        server?.destroy()
+        server = null
         super.onDestroy()
     }
+
+    // -- modes ----------------------------------------------------------------
+
+    private fun migrated(found: Legacy.Found, blocking: Boolean) {
+        if (isDestroyed) return
+        val out = Legacy.apply(app.modes.load(), found, app.tasks)
+        modeState = out.state
+        app.modes.save(out.state)
+        if (out.adopted > 0) {
+            Toast.makeText(this, getString(R.string.migrated, Backup.countLabel(out.adopted)), Toast.LENGTH_LONG).show()
+        }
+        if (blocking) {
+            show(Modes.screen(modeState))
+            Shortcuts.update(this, modeState.mode)
+            pending?.let { deliver(it) }
+        }
+    }
+
+    private fun go(sw: Switch) {
+        modeState = sw.state
+        app.modes.save(sw.state)
+        Shortcuts.update(this, sw.state.mode)
+        show(sw.screen)
+        pending?.let { if (sw.screen !is Screen.Setup) deliver(it) }
+    }
+
+    private fun show(s: Screen) {
+        if (s is Screen.Server) {
+            val current = server
+            if (current == null || current.origin != s.origin) {
+                current?.destroy()
+                serverFailed = null
+                server = ServerWeb(this, s.origin, ::pickFor, { serverFailed = it }, ::openAbout)
+            }
+        }
+        screen = s
+        if (s is Screen.Server) server?.open(null)
+    }
+
+    private fun switchMode() {
+        val mode = modeState.mode ?: return
+        go(Modes.switchTo(modeState, mode.other))
+    }
+
+    private fun changeServer() {
+        show(Screen.Setup(AppMode.SERVER, returnTo = modeState.mode))
+    }
+
+    // -- launches -------------------------------------------------------------
 
     private fun launchOf(intent: Intent?): Launch? = intent?.let {
         Launches.from(
@@ -117,144 +190,179 @@ class MainActivity : AppCompatActivity() {
         )
     }
 
-    /**
-     * Shows the matrix, or the add sheet [launch] asks for. A page already
-     * showing gets the new hash in place — the page hears `hashchange` and
-     * keeps everything else as it was; otherwise the page loads with it.
-     */
-    private fun open(launch: Launch?) {
-        status.visibility = View.GONE
-        web.visibility = View.VISIBLE
-        if (loaded && launch != null) {
-            web.evaluateJavascript("location.hash = ${JSONObject.quote("#" + launch.fragment())}", null)
-        } else if (!loaded) {
-            web.loadUrl(AppOrigin.start(launch))
-        }
-    }
-
-    @SuppressLint("SetJavaScriptEnabled")
-    private fun setUpWebView() {
-        web.settings.apply {
-            javaScriptEnabled = true
-            // localStorage: where every task is kept.
-            domStorageEnabled = true
-            allowFileAccess = false
-            allowContentAccess = false
-            mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            builtInZoomControls = false
-            // The page is laid out for the phone (its viewport tag says
-            // device-width); overview mode would zoom out to whatever is widest.
-            loadWithOverviewMode = false
-            useWideViewPort = true
-        }
-        web.settings.userAgentString = web.settings.userAgentString + " TodoMatrixApp/" + BuildConfig.VERSION_NAME
-
-        bridge = PageBridge(this, ::openAbout).also { it.install(web) }
-
-        web.webViewClient = object : WebViewClient() {
-            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                assets.shouldInterceptRequest(request.url)
-
-            override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                route(request.url.toString())
-
-            override fun onPageStarted(view: WebView, url: String, favicon: android.graphics.Bitmap?) {
-                bridge?.onPageStarted(view, url)
-            }
-
-            override fun onPageFinished(view: WebView, url: String) {
-                if (AppOrigin.contains(url) && status.visibility != View.VISIBLE) loaded = true
-            }
-
-            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                if (!request.isForMainFrame) return
-                loaded = false
-                findViewById<TextView>(R.id.status_detail).text = error.description
-                status.visibility = View.VISIBLE
-                web.visibility = View.INVISIBLE
-            }
-        }
-
-        web.webChromeClient = object : WebChromeClient() {
-            // The backup import's <input type="file">.
-            override fun onShowFileChooser(view: WebView, callback: ValueCallback<Array<Uri>>, params: FileChooserParams): Boolean {
-                pendingFiles?.onReceiveValue(null)
-                pendingFiles = callback
-                val types = AcceptTypes.mimeTypes(params.acceptTypes.orEmpty().toList()) {
-                    MimeTypeMap.getSingleton().getMimeTypeFromExtension(it)
-                }
-                val intent = Intent(Intent.ACTION_GET_CONTENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = types.singleOrNull() ?: "*/*"
-                    if (types.size > 1) putExtra(Intent.EXTRA_MIME_TYPES, types.toTypedArray())
-                    if (params.mode == FileChooserParams.MODE_OPEN_MULTIPLE) putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
-                }
-                return try {
-                    pickFiles.launch(intent)
-                    true
-                } catch (_: ActivityNotFoundException) {
-                    pendingFiles = null
-                    false
-                }
-            }
-        }
-
-        // Reached only when the bridge is not there to take a blob: download
-        // (a WebView too old for it): nothing outside the page can read one.
-        web.setDownloadListener { url, _, _, _, _ ->
-            if (url.startsWith("blob:") || url.startsWith("data:")) {
-                Toast.makeText(this, R.string.bridge_unavailable, Toast.LENGTH_LONG).show()
-            } else if (!AppOrigin.contains(url)) {
-                openExternally(url)
-            }
-        }
-    }
-
-    /** Where a navigation goes; true when the web view must not follow it. */
-    private fun route(url: String): Boolean = when (NavigationPolicy.decide(url)) {
-        Navigation.IN_APP -> false
-        Navigation.EXTERNAL -> {
-            openExternally(url)
-            true
-        }
-        Navigation.INTENT -> {
-            openIntent(url)
-            true
-        }
-        Navigation.BLOCK -> true
-    }
-
-    private fun openExternally(url: String) {
-        try {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
-        } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
-        }
-    }
-
-    /**
-     * An intent: link. The page names an app and a type, never a component:
-     * only apps that take links from a browser can be reached this way,
-     * exactly as from Chrome.
-     */
-    private fun openIntent(url: String) {
-        val intent = try {
-            Intent.parseUri(url, Intent.URI_INTENT_SCHEME)
-        } catch (_: Exception) {
+    private fun take(intent: Intent?) {
+        if (intent == null) return
+        val target = Launches.mode(intent.action, intent.getStringExtra(Launches.EXTRA_MODE))
+        val launch = launchOf(intent)
+        if (screen == null) {
+            // Still bringing an earlier version's tasks across.
+            pending = launch ?: pending
             return
         }
-        intent.component = null
-        intent.selector = null
-        intent.addCategory(Intent.CATEGORY_BROWSABLE)
-        intent.flags = 0
-        try {
-            startActivity(intent)
+        if (target != null && target != modeState.mode) {
+            pending = launch
+            go(Modes.switchTo(modeState, target))
+            return
+        }
+        launch?.let(::deliver)
+    }
+
+    private fun deliver(launch: Launch) {
+        when (screen) {
+            Screen.Phone -> {
+                pending = null
+                addRequest = AddRequest(launch, ++seq)
+            }
+            is Screen.Server -> {
+                pending = null
+                server?.open(launch)
+            }
+            // On the first screen: kept until a mode is chosen.
+            else -> pending = launch
+        }
+    }
+
+    // -- the phone mode's actions ---------------------------------------------
+
+    private val phoneActions = object : PhoneActions {
+        override val version: String get() = BuildConfig.VERSION_NAME
+        override val badge: String get() = Modes.badge(modeState, AppMode.PHONE)
+        override val switchLabel: String get() = Modes.switchLabel(modeState, AppMode.PHONE)
+        override fun switchMode() = this@MainActivity.switchMode()
+        override fun changeServer() = this@MainActivity.changeServer()
+        override fun about() = openAbout()
+        override fun devFlash() {
+            flash = true
+        }
+
+        override fun exportTasks(onMessage: (String) -> Unit) {
+            val now = Instant.now()
+            val text = app.tasks.export(now)
+            val n = app.tasks.state.tasks.size
+            val name = Backup.fileName(LocalDate.now())
+            thread(name = "export") {
+                val result = runCatching { Downloads.save(this@MainActivity, ByteArrayInputStream(text.toByteArray()), name, "application/json") }
+                runOnUiThread {
+                    result.fold(
+                        { saved -> onMessage("${Backup.exportedMessage(n)} ${getString(R.string.saved_to_downloads, saved)}.") },
+                        { e -> onMessage(getString(R.string.save_failed, name, e.message ?: e.javaClass.simpleName)) },
+                    )
+                }
+            }
+        }
+
+        override fun shareTasks(onMessage: (String) -> Unit) {
+            val name = Backup.fileName(LocalDate.now())
+            try {
+                val dir = File(cacheDir, "incoming").apply { mkdirs() }
+                val tmp = File.createTempFile("backup", ".json", dir)
+                tmp.writeText(app.tasks.export())
+                val staged = Sharing.stage(this@MainActivity, tmp, name, "application/json")
+                Sharing.open(this@MainActivity, listOf(staged), getString(R.string.share_backup_title), "", "")
+            } catch (e: Exception) {
+                onMessage(getString(R.string.share_failed))
+            }
+        }
+
+        override fun importTasks(onMessage: (String) -> Unit) {
+            importMessage = onMessage
+            try {
+                pickBackup.launch(arrayOf("application/json", "text/plain", "application/octet-stream"))
+            } catch (_: ActivityNotFoundException) {
+                importMessage = null
+                onMessage(getString(R.string.no_file_picker))
+            }
+        }
+    }
+
+    private fun importFrom(uri: Uri, say: (String) -> Unit) {
+        thread(name = "import") {
+            val text = runCatching {
+                contentResolver.openInputStream(uri)!!.use { input ->
+                    val out = java.io.ByteArrayOutputStream()
+                    val buf = ByteArray(64 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        out.write(buf, 0, n)
+                        require(out.size() <= MAX_BACKUP_BYTES) { "too large" }
+                    }
+                    val bytes = out.toByteArray()
+                    // File.text() in a browser drops a byte-order mark; so does this.
+                    bytes.toString(Charsets.UTF_8).removePrefix("\uFEFF")
+                }
+            }
+            runOnUiThread {
+                val r = text.fold({ Backup.fromBackup(it) }, { Backup.Result.Error(getString(R.string.import_unreadable)) })
+                when (r) {
+                    is Backup.Result.Error -> say(r.error)
+                    is Backup.Result.Ok -> {
+                        app.tasks.dispatch(Action.Import(r.tasks))
+                        say(Backup.importedMessage(r))
+                    }
+                }
+            }
+        }
+    }
+
+    private fun pickFor(intent: Intent, callback: ValueCallback<Array<Uri>>): Boolean {
+        pendingFiles?.onReceiveValue(null)
+        pendingFiles = callback
+        return try {
+            pickFiles.launch(intent)
+            true
         } catch (_: ActivityNotFoundException) {
-            Toast.makeText(this, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
+            pendingFiles = null
+            false
         }
     }
 
     private fun openAbout() {
         startActivity(Intent(this, AboutActivity::class.java))
+    }
+
+    // -- the screen -----------------------------------------------------------
+
+    @androidx.compose.runtime.Composable
+    private fun Root() {
+        Box(Modifier.fillMaxSize().background(Tm.colors.bg)) {
+            Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                when (val s = screen) {
+                    null -> Text(getString(R.string.migrating), color = Tm.colors.muted, modifier = Modifier.align(Alignment.Center))
+                    is Screen.Setup -> key(s) {
+                        SetupScreen(
+                            version = BuildConfig.VERSION_NAME,
+                            preselect = s.preselect,
+                            address = modeState.serverAddress,
+                            onConnect = { typed ->
+                                Modes.connect(modeState, typed).fold({ go(it); null }, { it.message })
+                            },
+                            onPhone = { go(Modes.switchTo(modeState, AppMode.PHONE)) },
+                            onBack = s.returnTo?.let { { Modes.back(modeState, s)?.let(::show) } },
+                            onDevFlash = { flash = true },
+                        )
+                    }
+                    Screen.Phone -> PhoneApp(app.tasks, phoneActions, addRequest, onRequestTaken = { addRequest = null })
+                    is Screen.Server -> {
+                        val web = server ?: return@Box
+                        BackHandler { if (!web.back()) finish() }
+                        ServerScreen(
+                            web = web,
+                            badge = Modes.badge(modeState, AppMode.SERVER),
+                            switchLabel = Modes.switchLabel(modeState, AppMode.SERVER),
+                            failed = serverFailed,
+                            onSwitch = ::switchMode,
+                            onChangeServer = ::changeServer,
+                            onAbout = ::openAbout,
+                        )
+                    }
+                }
+            }
+            if (flash) DevFlashOverlay(onDone = { flash = false })
+        }
+    }
+
+    private companion object {
+        const val MAX_BACKUP_BYTES = 64 shl 20
     }
 }

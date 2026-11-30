@@ -1,7 +1,7 @@
-/* To Do Matrix for Android — what the app adds to its own page.
+/* To Do Matrix for Android — what the app adds to a server's page.
 
-   Runs before the page's own scripts, on the app's origin only
-   (https://appassets.androidplatform.net). A web view has no Downloads and no
+   Runs before the page's own scripts, in the "Connect to a server" mode, on
+   that server's origin only (the address the person typed). A web view has no Downloads and no
    share sheet of its own, and nothing outside the page can read a blob:
    address, so this file turns the two ways the page hands a file over into
    messages to the app (see PageBridge.kt and core/Bridge.kt for the other
@@ -15,7 +15,8 @@
 
    It also says the page is inside the app, as window.todomatrixApp (read by
    src/native.ts), through which the page posts its open counts for the
-   home-screen widget and opens the native About screen. Ported from SAND
+   home-screen widget (unused: the widget shows the phone mode's tasks) and
+   opens the native About screen. Ported from SAND
    Vault's sand-bridge.js; nothing here runs on any other site. */
 (function () {
   'use strict'

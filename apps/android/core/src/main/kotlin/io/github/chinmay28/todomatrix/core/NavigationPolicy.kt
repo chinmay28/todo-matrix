@@ -22,19 +22,19 @@ enum class Navigation {
 }
 
 /**
- * Decides where each navigation goes, so the web view only ever shows the
- * app's own bundle ([AppOrigin]). The app has no network permission, so
- * anything else could not load in it anyway; it goes to the phone instead.
+ * Decides where each navigation of the server mode's web view goes, so it
+ * only ever shows the one server it was pointed at ([ServerOrigin]);
+ * everything else goes to the phone (the browser, mail, a store).
  */
 object NavigationPolicy {
 
     /** Schemes that reach into the phone rather than out to an app. */
     private val refused = setOf("javascript", "file", "content", "android-app", "chrome", "about", "ws", "wss")
 
-    fun decide(url: String): Navigation {
+    fun decide(url: String, origin: ServerOrigin): Navigation {
         val scheme = url.substringBefore(':', "").lowercase(Locale.ROOT)
         return when {
-            scheme == "http" || scheme == "https" -> if (AppOrigin.contains(url)) Navigation.IN_APP else Navigation.EXTERNAL
+            scheme == "http" || scheme == "https" -> if (origin.contains(url)) Navigation.IN_APP else Navigation.EXTERNAL
             // A blob: or data: page the app made, and the blank page a window starts on.
             scheme == "blob" || scheme == "data" || url == "about:blank" -> Navigation.IN_APP
             scheme == "intent" -> Navigation.INTENT

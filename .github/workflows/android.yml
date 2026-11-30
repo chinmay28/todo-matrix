@@ -1,11 +1,12 @@
 name: To Do Matrix (Android app)
 
 # Builds the phone app and runs its tests whenever it changes, or anything it
-# packages does: the APK carries the web app itself (npm run build:android,
-# in assets/web/), so a change to the web app is a change to the app. The
-# web app's own tests cover the hooks the app drives it through (src/launch.ts,
-# src/native.ts, the backup menu), and `npm test` also fails if the app's
-# icons have drifted from public/icon.svg.
+# is held to: the phone mode is a port of src/store.ts and src/backup.ts
+# (:core's tests read src/types.ts and share backup files with
+# src/backup.test.ts), and the server mode drives a server's page through the
+# hooks the web suite covers (src/launch.ts, src/native.ts, the bridge).
+# `npm test` also fails if the app's icons have drifted from public/icon.svg.
+# The APK no longer carries the web bundle.
 
 on:
   pull_request:
@@ -64,14 +65,13 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      # The web side first: its tests (and the icon drift check), then the
-      # bundle the APK carries. Gradle is then told not to build it again.
-      - name: Web tests and bundle
+      # The web side first: its tests (the shared backup files, the bridge,
+      # the icon drift check).
+      - name: Web tests
         working-directory: .
         run: |
           npm ci
           npm test
-          npm run build:android
 
       # Everything the app decides, as plain JVM tests.
       - name: Unit tests
@@ -79,28 +79,26 @@ jobs:
 
       # The runner image ships the Android SDK; ANDROID_HOME points at it.
       - name: Lint
-        run: ./gradlew --no-daemon -PwebBuild=false :app:lintDebug
+        run: ./gradlew --no-daemon :app:lintDebug
 
       - name: Build
-        run: ./gradlew --no-daemon -PwebBuild=false :app:assembleRelease
+        run: ./gradlew --no-daemon :app:assembleRelease
 
-      # An APK without the web bundle installs fine and shows nothing, so its
-      # absence fails the build — as does a service worker in it (a PWA
-      # build packaged by mistake) or a network permission it must not have.
+      # The server mode's page bridge must be in it; the web bundle must not
+      # (the phone mode is native); and the one permission is INTERNET, for
+      # the server mode — anything more fails the build.
       - name: Check the APK
         run: |
           apk=$(ls app/build/outputs/apk/release/*.apk)
           contents=$(unzip -l "$apk")
-          for f in assets/web/index.html assets/todomatrix-bridge.js; do
-            grep -q " $f\$" <<<"$contents" || { echo "no $f in $apk" >&2; exit 1; }
-          done
-          grep -q " assets/web/assets/index-.*\.js\$" <<<"$contents" || { echo "no bundled script in $apk" >&2; exit 1; }
-          if grep -q " assets/web/sw.js\$" <<<"$contents"; then echo "a service worker is in $apk" >&2; exit 1; fi
+          grep -q " assets/todomatrix-bridge.js\$" <<<"$contents" || { echo "no bridge script in $apk" >&2; exit 1; }
+          if grep -q " assets/web/" <<<"$contents"; then echo "a web bundle is in $apk" >&2; exit 1; fi
           aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
-          if "$aapt" dump permissions "$apk" | grep -q "android.permission.INTERNET"; then
-            echo "$apk asks for INTERNET" >&2; exit 1
+          perms=$("$aapt" dump permissions "$apk" | grep -o "name='[^']*'" | sed "s/name='//; s/'//" | grep -v "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" | sort -u)
+          if [ "$perms" != "android.permission.INTERNET" ]; then
+            echo "$apk asks for: $perms (want only android.permission.INTERNET)" >&2; exit 1
           fi
-          echo "web bundle present, no service worker, no network permission"
+          echo "bridge present, no web bundle, INTERNET only"
 
       - uses: actions/upload-artifact@v4
         with:

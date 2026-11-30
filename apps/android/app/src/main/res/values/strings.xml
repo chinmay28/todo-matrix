@@ -14,11 +14,10 @@
     <string name="shortcut_delegate_long">Add a task to Delegate</string>
     <string name="shortcut_later">Add to Later</string>
     <string name="shortcut_later_long">Add a task to Later</string>
-    <string name="about_short">About</string>
 
     <!-- Main screen -->
-    <string name="load_failed">The app could not open its own pages.</string>
-    <string name="retry">Retry</string>
+    <string name="migrating">Getting your tasks ready…</string>
+    <string name="migrated">Brought %1$s across from the previous version.</string>
     <string name="no_app_for_link">No app on this phone opens that link.</string>
     <string name="bridge_unavailable">This phone\'s Android System WebView is too old to save files from the app. Update it from the Play Store.</string>
 
@@ -26,12 +25,17 @@
     <string name="saved_to_downloads">Saved %1$s to Downloads/To Do Matrix</string>
     <string name="save_failed">Could not save %1$s: %2$s</string>
     <string name="share_with">Share</string>
+    <string name="share_backup_title">To Do Matrix backup</string>
+    <string name="share_failed">Could not share the backup.</string>
+    <string name="no_file_picker">This phone has no app to pick a file with.</string>
+    <string name="import_unreadable">That file could not be read.</string>
 
     <!-- About -->
     <string name="about_title">About To Do Matrix</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_body">An Eisenhower matrix for your tasks: every task is in one of four quadrants, decided by two questions — is it important, and is it urgent?</string>
-    <string name="about_storage">Your tasks are kept only on this phone, inside the app. Nothing is sent anywhere — the app has no network access at all. To keep a copy or move them to another device, use ⋯ → Export tasks on the matrix; uninstalling the app or clearing its storage deletes them.</string>
+    <string name="about_storage">Run on this phone: your tasks are kept only on this phone, inside the app, and nothing is sent anywhere. Connect to a server: the server\'s page keeps its own tasks in this phone\'s web storage for that address — the server only serves the page. Switching between the two never moves or deletes either. To keep a copy or move tasks, use ⋯ → Export tasks; uninstalling the app or clearing its storage deletes them.</string>
+    <string name="about_not_yet">Not in the phone app yet: nothing — every screen of the web app is here. Neither mode syncs tasks between devices; a backup file is how they move.</string>
     <string name="about_source">Source code</string>
     <string name="about_source_url">https://github.com/chinmay28/todo-matrix</string>
     <string name="about_license">Free software under the GNU AGPL-3.0.</string>

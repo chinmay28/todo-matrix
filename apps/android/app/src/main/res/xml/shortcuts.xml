@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Long-press the icon: add straight into a quadrant (the add sheet opens
-     pre-set, through the page's #add hash — core/Launch.kt), or the About
-     screen. Launchers that show fewer than five drop the last. -->
+     pre-set — core/Launch.kt — in whichever mode is in use). The fifth,
+     "Switch to phone / server", is dynamic, so its label can say where it
+     goes (Shortcuts.kt). -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
@@ -54,15 +55,5 @@
             android:targetPackage="io.github.chinmay28.todomatrix">
             <extra android:name="quadrant" android:value="later" />
         </intent>
-    </shortcut>
-    <shortcut
-        android:enabled="true"
-        android:icon="@mipmap/ic_launcher"
-        android:shortcutId="about"
-        android:shortcutShortLabel="@string/about_short">
-        <intent
-            android:action="io.github.chinmay28.todomatrix.ABOUT"
-            android:targetClass="io.github.chinmay28.todomatrix.AboutActivity"
-            android:targetPackage="io.github.chinmay28.todomatrix" />
     </shortcut>
 </shortcuts>

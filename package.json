@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
-    "build:android": "tsc --noEmit && vite build --mode android --outDir dist-android --emptyOutDir",
     "preview": "vite preview",
     "test": "vitest run && node scripts/icons.mjs --check",
     "test:watch": "vitest",

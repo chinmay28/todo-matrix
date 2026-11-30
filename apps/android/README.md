@@ -1,170 +1,185 @@
 # To Do Matrix for Android
 
-The Android app (`apps/android`) is To Do Matrix's own web app, carried inside
-the APK and shown in a web view — no server, no network, no permissions. This
-page is how it is put together and why. Using it is in the
+The Android app (`apps/android`) runs To Do Matrix one of two ways, chosen on
+its first screen (SAND Vault's): **Connect to a server** — a self-hosted To
+Do Matrix in an origin-locked web view — or **Run on this phone** — a native
+Kotlin/Compose To Do Matrix with its tasks in a file on the phone. This page
+is how it is put together and why. Using it is in the
 [guide](../../docs/android.md).
 
 ```
- ┌───────────────────────────── the phone ──────────────────────────────┐
- │ MainActivity                                                          │
- │  WebView ── https://appassets.androidplatform.net/ ── AppAssets ──┐   │
- │    ▲  todomatrix-bridge.js (document start, that origin only)     │   │
- │    │  TodoMatrixAndroid ⇄ PageBridge                              ▼   │
- │    │     save  → Downloads/To Do Matrix (MediaStore)   APK assets/web/ │
- │    │     share → share sheet (+ Save to Downloads)     (npm run        │
- │    │     about → AboutActivity                          build:android) │
- │    │     counts → CountsWidget (home screen)                           │
- │    │                                                                  │
- │  #add=<quadrant>&title=…  ◀── launcher shortcuts, widget cells,        │
- │                               text shared from other apps (Launch)     │
- └───────────────────────────────────────────────────────────────────────┘
+ ┌──────────────────────────────── the phone ─────────────────────────────────┐
+ │ MainActivity (Compose)  —  core/Modes decides what shows                   │
+ │                                                                            │
+ │  first screen ── SetupScreen: two cards, Continue, version, badge          │
+ │                                                                            │
+ │  Run on this phone ── PhoneApp: matrix · focus · add/task/menu sheets       │
+ │        │                 core/Store (src/store.ts) · core/Backup            │
+ │        ▼                                                                   │
+ │     TaskBook ── files/tasks.json  (a backup file, rewritten atomically)     │
+ │        │   └── CountsWidget (reads it; redrawn on every change)             │
+ │                                                                            │
+ │  Connect to a server ── ServerWeb: WebView locked to one origin             │
+ │        todomatrix-bridge.js ⇄ PageBridge (export, share, About)            │
+ │        page's own tasks: that origin's localStorage, on this phone          │
+ │                                                                            │
+ │  intents: #add / ADD (shortcuts, widget) · SEND (share) · SWITCH (launcher) │
+ └────────────────────────────────────────────────────────────────────────────┘
 ```
 
-## Embedded: the APK is the install
+## Two modes, kept apart
 
-The web app has no server logic — tasks are a versioned JSON blob in
-`localStorage` (`src/store.ts`) — so there is nothing for a phone to connect
-to. The app ships the built bundle instead and serves it to its own web view:
+`core/Modes.kt` holds every decision about them, with `ModesTest`:
 
-- **The bundle** is `npm run build:android` — the PWA without its service
-  worker and manifest (`vite.config.ts`, `--mode android`), in `dist-android/`.
-  The APK is the offline install; a service worker inside it would only be a
-  second cache, able to serve a stale bundle after an upgrade. Gradle runs the
-  build before `preBuild` (`buildWebBundle`, then `copyWebBundle` into
-  `assets/web/`), and fails loudly if there is no `index.html` or if a PWA
-  build (with `sw.js`) is in its place. `-PwebBuild=false` uses a
-  `dist-android/` built beforehand, as CI does.
-- **The origin** is `https://appassets.androidplatform.net/`, served by
-  `androidx.webkit.WebViewAssetLoader` (`AppAssets`). A fixed https origin
-  rather than `file://`: `localStorage` is per origin, and this one is the
-  same on every launch and every upgrade, so the tasks survive both. The host
-  is reserved by the WebView; its requests are answered by the app and never
-  reach a network. `core/AssetRoute` decides which asset answers which path
-  (and refuses anything that would climb out of `web/`).
-- **No permissions.** Without `INTERNET` the web view cannot load anything
-  from the network at all, which is exactly right: the page needs nothing
-  from it. Links out (the source code) go to the phone's browser.
+- **What a launch shows**: the first screen until it is answered, then the
+  chosen mode directly. The choice and the server's address are kept in the
+  app's preferences (`ModeStore`).
+- **The switch is one tap from both modes' main screen** — the phone mode's
+  mode badge in the header (and ⋯ → *Use the server*), the server mode's bar
+  (*Use this phone*, and ⋮) — plus the launcher's dynamic shortcut *Switch to
+  phone / Switch to server* (`Shortcuts.kt`). The current mode is always on
+  screen: the badge *On this phone*, or the server's `host:port`.
+- **Switching is lossless and instant**: only the remembered mode changes.
+  The phone's tasks file and the server's web storage are never moved,
+  merged or deleted by a switch. Switching to a server when none is set yet
+  opens the first screen with the server card chosen; Continue connects and
+  remembers it, Back returns to the phone mode unchanged
+  (`Screen.Setup.returnTo`). The server's `ServerWeb` is kept alive while the
+  phone mode shows, so switching back does not even reload it.
 
-## Native where it pays
+## Run on this phone: the native app
 
-The web UI stays the interface; each native piece is small, with its decisions
-in `:core`:
+The web app's screens, natively (Jetpack Compose + Material 3, this mode
+only), with the same information architecture and words: the four-quadrant
+home screen with counts, first three open tasks and the *Urgent / Not
+urgent / Important / Not important* axis labels; the focus view per quadrant
+(check-off, a collapsible *Completed (n)* section with *Clear*, quick-add
+pinned at the bottom); the **+** sheet with *Important* / *Urgent* toggles,
+defaulting to Schedule, with the live "→ Schedule · decide when"; the task
+sheet (rename, *Move to* chips in the destination's colour, delete); and the
+⋯ sheet (backup, mode, About). The colours are `src/styles.css`'s tokens,
+light and dark (`ui/Theme.kt`, mirrored in `res/values{,-night}/colors.xml`).
 
-| Piece | Why native | Core |
+**The logic is the web app's, ported into `:core` and held to it by tests:**
+
+| Web | `:core` | Held by |
 |---|---|---|
-| **Launcher shortcuts** *Add to Do / Schedule / Delegate / Later* (`res/xml/shortcuts.xml`) | Two taps from the home screen to the right quadrant's add sheet. | `Launch`, `Launches` |
-| **Share target** (`ACTION_SEND text/plain`) | Capture from any app: shared text becomes a task's title. | `ShareText` |
-| **Home-screen widget** (`CountsWidget`) | The matrix at a glance; a cell adds to its quadrant. | `Counts` |
-| **Backups** through the bridge | A web view has no Downloads or share sheet, and can't hand a `blob:` out. | `Bridge`, `Transfers`, `FileNames`, `AcceptTypes` |
-| **About** with the developer badge and its flash | No setup screen exists to carry the version and badge. | `DevFlash` |
+| `src/types.ts` | `Quadrant` (ids, names, hints, the two answers) | `QuadrantTest` reads `src/types.ts` |
+| `src/store.ts` reducer, `openTasks`, `doneTasks`, `openCounts`, `load`/`save`, `isTask` | `Store`, `Task`, `State`, `Action` | `StoreTest` — `src/store.test.ts` case for case, plus more |
+| `src/backup.ts` | `Backup` (+ `Json`, `Iso`) | `BackupTest` — `src/backup.test.ts` case for case; golden files shared with the web suite |
 
-**The page hooks are additive.** The web app gained, for everyone:
+`core/Json` is a small strict JSON reader/writer with JavaScript's rules
+(insertion-ordered keys, `JSON.stringify`'s escaping and indentation,
+`JSON.parse`'s refusals), because the backup must be **the same bytes**: the
+golden files in `core/src/test/resources/` were written by the web app's
+`toBackup`, and both `BackupTest` and `src/backup.test.ts` check that each
+side reproduces them exactly. Change the format on one side and both suites
+fail.
 
-- `#add[=quadrant][&title=…]` (`src/launch.ts`) — opens the add sheet
-  pre-set, on load and on `hashchange` (so a shortcut reaches a page already
-  open without reloading it). The installed PWA's own manifest shortcuts use
-  it too. `MainActivity` loads `…/#add=do` on a cold start and sets
-  `location.hash` on a warm one.
-- **⋯ Backup and more** — export (`<a download href="blob:…">`), share
-  (`navigator.share({ files })` where the browser can), import
-  (`<input type="file">`, merging by id). Format in `src/backup.ts`.
-- `window.todomatrixApp` (`src/native.ts`), defined only by the bridge script:
-  the page posts its open counts after every change, and offers *About this
-  app*. In a browser it is absent and nothing changes.
+**Storage** is `files/tasks.json`, which *is* a backup file (`TaskBook`):
+rewritten whole after every change through `AtomicFile`, so a crash leaves
+the old or the new file. A file that does not read as a backup is renamed
+`tasks.unreadable-<time>.json` and never written over. Import merges by id
+and never deletes, as on the web.
 
-**The widget never reads the tasks.** The store logic stays in one place, the
-web app: the page posts `{do, schedule, delegate, later}` after every change,
-`PageBridge` hands it to `CountsWidget`, which keeps it in preferences and
-redraws. A widget placed before the app was ever opened shows dashes.
+## Connect to a server
 
-## The page bridge
-
-Ported from SAND Vault's (`sand-bridge.js`, `PageBridge`, `core/Bridge`,
-`core/Transfers`): `assets/todomatrix-bridge.js` is added at document start
-and `TodoMatrixAndroid` injected, **both for the app's origin alone**
-(`addDocumentStartJavaScript` / `addWebMessageListener` with that origin as
-the only rule).
+`ServerWeb` is the web view; `core/ServerOrigin` reads the address typed on
+the first screen (no scheme → `http`, bare host → serve.mjs's port 8688) and
+`core/NavigationPolicy` keeps the view on that one origin (other links go to
+the phone; `javascript:`, `file:`, `content:` are refused). A bad certificate
+is never proceeded past. The page bridge (`assets/todomatrix-bridge.js` +
+`PageBridge`, origin-locked to the server) is what makes the page's ⋯
+export, share and import work in a web view:
 
 | Page does | Bridge sends | App does |
 |---|---|---|
-| clicks `<a download href="blob:…">` (Export tasks) | `begin`, `chunk`…, `end` with action `save` | writes it to *Downloads/To Do Matrix* through MediaStore |
+| clicks `<a download href="blob:…">` (Export tasks) | `begin`, `chunk`…, `end` with action `save` | writes it to *Downloads/To Do Matrix* |
 | `navigator.share({ files })` (Share…) | each file as `stage`, then `share` | opens the share sheet, *Save to Downloads* first |
-| `todomatrixApp.counts(c)` | `counts` | updates the widget |
 | `todomatrixApp.about()` | `about` | opens `AboutActivity` |
+| `todomatrixApp.counts(c)` | `counts` | nothing: the widget is the phone mode's |
 
-Chunks are 768 KB of base64, each answered before the next; `Transfers` holds
-the page to the size it announced and discards a broken transfer, so a half
-file never lands in Downloads. SAND Vault's `fetch` (a download from its
-server) has no counterpart: there is no server. The page side of this
-contract is tested against jsdom in `src/bridge.test.ts`.
+**The server holds no tasks.** scripts/serve.mjs serves files; the page keeps
+its tasks in localStorage for its origin, which in this mode is this web
+view's, on this phone. That is said on the first screen and in the guide.
 
-## Navigation
+## Coming from an earlier version
 
-`core/NavigationPolicy`: the app's own origin (and `blob:`/`data:`) stays in
-the app; other `http(s)`, `mailto:` and app schemes go to the phone; `intent:`
-is launched with its component and selector stripped, browsable apps only;
-`javascript:`, `file:`, `content:` and the like are refused.
+Versions before this one were the web app inside the APK, with the tasks in
+the web view's localStorage on `https://appassets.androidplatform.net`. On
+the first launch after the update (`core/Legacy`, `LegacyReader`) a web view
+nobody sees opens a blank page on that origin — answered by the app, never
+the network — and reads `todo-matrix/v1` with one script. The tasks are
+adopted into the phone mode (only ids it does not hold yet, so a retry never
+overwrites), and someone who had tasks goes straight into *Run on this
+phone*, skipping the first screen. The old storage is only read, never
+changed. If the read fails (no answer within 10 s), nothing is recorded and
+the next launch tries again.
+
+## Shortcuts, share, widget
+
+- **Launcher shortcuts** *Add to Do / Schedule / Delegate / Later*
+  (`res/xml/shortcuts.xml`, action `ADD`) open the add sheet pre-set in the
+  mode in use — natively, or as the page's `#add=<quadrant>` hash.
+- **Share target** (`SEND text/plain`): shared text is a new task's title
+  (`core/ShareText`).
+- **Widget** (`CountsWidget`): the phone mode's open counts, read straight
+  from `TaskBook` and redrawn after every change; a cell opens the add sheet
+  in the phone mode (`EXTRA_MODE=phone`). A server's page keeps its tasks
+  where nothing outside it can read them.
+- **Switch** (dynamic shortcut, action `SWITCH`, `EXTRA_MODE`).
+
+## Permissions
+
+`INTERNET`, for the server mode, and nothing else; CI fails the build if the
+APK asks for more. `usesCleartextTraffic` because a LAN server is usually
+plain http. The phone mode makes no request.
 
 ## Version
 
 `versionName`/`versionCode` come from `-PappVersionName`/`-PappVersionCode`
 (`dev`/`1` otherwise), which the release workflow sets to
-`scripts/version.mjs` and its `--patch` (the commit count, which only grows),
-so the About screen, the page's header and the release name agree.
+`scripts/version.mjs` and its `--patch`.
 
 ## Icons
 
-Every icon is derived from `public/icon.svg` by `npm run icons`
-(`scripts/icons.mjs`, dependency-free: it rasterises the SVG's rounded
-rectangles and stroked check mark itself and writes PNGs with `node:zlib`):
-
-| File | What |
-|---|---|
-| `mipmap-*/ic_launcher.png` | the whole icon, 48dp in every density, rounded on transparency |
-| `mipmap-*/ic_launcher_foreground.png`, `mipmap-anydpi-v26/ic_launcher.xml`, `values/ic_launcher_background.xml` | adaptive icon: the quadrants in the 72dp a launcher shows, over the plate colour (`#18181B`, read from the SVG) |
-| `mipmap-*/ic_launcher_monochrome.png` | themed icon: the quadrants as one silhouette, check mark cut out |
-| `drawable-nodpi/todo_logo.png` | the mark on the About screen and the error panel |
-| `drawable-nodpi/dev_badge*.png` | the developer badge, copied from `public/dev-badge*.png` |
-
-`npm test` runs `node scripts/icons.mjs --check`, which fails if any committed
-copy differs (pixels, not PNG bytes) from what the SVG makes. Never edit a
-derived file; change `public/icon.svg` and run `npm run icons`. The shortcut
-icons (`drawable/ic_shortcut_*.xml`) are hand-written vectors in the
-quadrant colours. The app posts no notifications, so there is no status-bar
-icon.
+Every launcher icon is derived from `public/icon.svg` by `npm run icons`
+(`scripts/icons.mjs`); `npm test` fails if a committed copy drifts. Never
+edit a derived file. The shortcut icons (`drawable/ic_shortcut_*.xml`) are
+hand-written vectors.
 
 ## Building
 
 ```bash
 export ANDROID_HOME=/path/to/android-sdk   # platform 35, build-tools 35
-npm ci                                      # in the repository root
 cd apps/android
 ./gradlew -PcoreOnly :core:test             # the decisions, no SDK needed
 ./gradlew :app:lintDebug :app:assembleRelease
 ```
 
-Releases are signed with one fixed key, read from the `ANDROID_KEYSTORE_BASE64`
-and `ANDROID_KEYSTORE_PASSWORD` repository secrets (a PKCS12 keystore, alias
-`harbor`, shared by every Harbor app), so each release installs over the last.
-A build without them, any local build included, falls back to the debug key.
+No Node step: the APK carries no web bundle. Releases are signed with one
+fixed key from the `ANDROID_KEYSTORE_BASE64` / `ANDROID_KEYSTORE_PASSWORD`
+secrets (alias `harbor`), falling back to the debug key.
 
 ## Code layout
 
 ```
 apps/android/
 ├── core/   plain Kotlin, JVM-tested, no Android:
-│           AppOrigin, AssetRoute, NavigationPolicy, Quadrant, Launch
-│           (Launches, ShareText), Counts, Bridge, Transfers, FileNames,
-│           AcceptTypes, DevFlash
+│           Quadrant, Store (Task, State, Action), Backup (Iso, Ids), Json,
+│           TaskBook (+ TaskFile), Modes (AppMode, ModeState, Screen),
+│           ServerOrigin, Legacy, Launch (Launches, ShareText), Counts,
+│           NavigationPolicy, Bridge, Transfers, FileNames, AcceptTypes, DevFlash
 └── app/    the Android shell around it:
-            MainActivity (web view), AppAssets, PageBridge +
-            assets/todomatrix-bridge.js, Downloads, Sharing,
-            SaveToDownloadsActivity, AboutActivity, CountsWidget
+            MainActivity, TodoMatrixApp (TaskFileStore, ModeStore),
+            ui/ (Theme, Parts, PhoneApp, Sheets, SetupScreen, ServerScreen,
+            DevMark), ServerWeb, PageBridge + assets/todomatrix-bridge.js,
+            LegacyReader, CountsWidget, Shortcuts, Downloads, Sharing,
+            SaveToDownloadsActivity, AboutActivity
 ```
 
-## Not built
+## Not in the phone app yet
 
-- Android backup of the tasks: the web view's storage is not safe to copy
-  while it is open (`allowBackup="false"`). The JSON export is the backup.
-- A native task list. The web app is the interface.
+Nothing of the web app's: every screen and action is ported. Neither mode
+syncs between devices — a backup file moves tasks, both ways — and Android's
+own backup does not copy them (`allowBackup="false"`).

@@ -11,20 +11,12 @@ import { appVersion } from './build-version.ts';
  */
 const allowedHosts = ['.ts.net'];
 
-/**
- * `vite build --mode android` (npm run build:android) is the bundle the
- * Android app carries in its APK (apps/android): the same app, minus the
- * service worker and manifest. The APK *is* the offline install — the app
- * serves these files from its own assets, and a service worker there would
- * only be a second cache that could serve a stale bundle after an upgrade.
- */
-export default defineConfig(({ mode }) => ({
+export default defineConfig(() => ({
   // Stamp the version into the bundle — the browser has no git to ask.
   define: { __APP_VERSION__: JSON.stringify(appVersion()) },
   plugins: [
     react(),
     VitePWA({
-      disable: mode === 'android',
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'favicon.svg', 'dev-badge.png', 'dev-badge-full.png'],
       manifest: {

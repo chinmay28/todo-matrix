@@ -76,7 +76,7 @@ describe('todomatrix-bridge.js', () => {
     const body = '{"tasks":[]}\n';
     vi.stubGlobal('fetch', async () => ({ blob: async () => new Blob([body], { type: 'application/json' }) }));
     const a = document.createElement('a');
-    a.href = 'blob:https://appassets.androidplatform.net/1';
+    a.href = 'blob:http://pi.local:8688/1';
     a.download = 'todo-matrix-2026-11-16.json';
     a.click();
     await vi.waitFor(() => expect(sent.at(-1)?.t).toBe('end'));
