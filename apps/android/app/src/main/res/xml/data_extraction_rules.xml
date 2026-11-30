@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Nothing leaves the phone in a cloud backup or a device transfer: the web
-     view's storage is not safe to copy while it is open, and a half-copied
-     one could lose tasks. Tasks move by their own JSON export. -->
+<!-- Nothing leaves the phone in a cloud backup or a device transfer: the
+     server mode's web storage is not safe to copy while it is open, and the
+     phone mode's tasks move by their own JSON export, as before. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" />

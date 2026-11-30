@@ -125,8 +125,8 @@ jobs:
           echo "ANDROID_KEYSTORE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
           echo "ANDROID_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
 
-      # The phone app, stamped with this release's version, carrying the
-      # web app built for it (no service worker: the APK is the install).
+      # The phone app, stamped with this release's version: the native phone
+      # mode and the server mode's web view (no web bundle inside).
       - name: Build todo-matrix.apk
         if: steps.notes.outputs.release == 'true'
         working-directory: apps/android
@@ -139,7 +139,7 @@ jobs:
             echo "expected exactly one release APK, found: ${apks[*]}" >&2
             exit 1
           fi
-          unzip -l "${apks[0]}" | grep -q " assets/web/index.html$" || { echo "no web bundle in the APK" >&2; exit 1; }
+          unzip -l "${apks[0]}" | grep -q " assets/todomatrix-bridge.js$" || { echo "no page bridge in the APK" >&2; exit 1; }
           cp "${apks[0]}" ../../out/todo-matrix.apk
 
       - name: Checksums

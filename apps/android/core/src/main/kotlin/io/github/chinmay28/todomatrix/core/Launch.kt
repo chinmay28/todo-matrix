@@ -7,8 +7,9 @@ import java.nio.charset.StandardCharsets
  * "Open the add sheet": pre-set to a [quadrant] (null: the sheet's own
  * default) and with a [title] already typed ('' for none).
  *
- * It reaches the page as the hash the web app reads (src/launch.ts):
- * `#add`, `#add=do`, `#add=do&title=Buy+milk`.
+ * The phone app opens its own add sheet with it; the server mode hands it to
+ * the server's page as the hash the web app reads (src/launch.ts): `#add`,
+ * `#add=do`, `#add=do&title=Buy+milk`.
  */
 data class Launch(val quadrant: Quadrant?, val title: String) {
     /** The hash, without its '#'. */
@@ -20,11 +21,26 @@ data class Launch(val quadrant: Quadrant?, val title: String) {
     }
 }
 
-/** Which intents open the add sheet, and how. */
+/** Which intents open the add sheet, or switch the mode, and how. */
 object Launches {
     /** A launcher shortcut or widget cell: add to [EXTRA_QUADRANT]. */
     const val ACTION_ADD = "io.github.chinmay28.todomatrix.ADD"
     const val EXTRA_QUADRANT = "quadrant"
+
+    /** The launcher's "Switch to phone / server": switch to [EXTRA_MODE]. */
+    const val ACTION_SWITCH = "io.github.chinmay28.todomatrix.SWITCH"
+
+    /**
+     * The mode an intent must be shown in: a switch's target, or an add
+     * that names one (the widget's cells, which are the phone's matrix).
+     */
+    const val EXTRA_MODE = "mode"
+
+    /** The mode an intent asks for, or null for "whichever is in use". */
+    fun mode(action: String?, mode: String?): AppMode? = when (action) {
+        ACTION_SWITCH, ACTION_ADD -> AppMode.of(mode)
+        else -> null
+    }
 
     private const val ACTION_SEND = "android.intent.action.SEND"
 

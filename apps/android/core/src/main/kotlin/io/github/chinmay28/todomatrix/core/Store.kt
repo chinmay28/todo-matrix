@@ -68,7 +68,7 @@ sealed class Action {
  */
 object Store {
     /** `String.prototype.trim()`: JavaScript's whitespace, not just ASCII. */
-    fun jsTrim(s: String): String = s.trim { it.isWhitespace() || it == '﻿' || it == ' ' }
+    fun jsTrim(s: String): String = s.trim { it.isWhitespace() || it == '\uFEFF' || it == '\u00A0' }
 
     fun reduce(state: State, action: Action): State = when (action) {
         is Action.Add -> {

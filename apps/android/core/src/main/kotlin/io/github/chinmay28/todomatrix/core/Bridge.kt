@@ -4,7 +4,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * The messages the app's page and the app send each other.
+ * The messages a server's page and the app send each other, in the server
+ * mode's web view (the phone mode has no page).
  *
  * The page cannot hand the phone a file by itself: a web view has no
  * Downloads, no share sheet, and cannot read a blob: address from outside the
@@ -15,7 +16,7 @@ import org.json.JSONObject
  * its own: open the About screen, and the open counts for the widget.
  *
  * Every request carries `re`, a number the page picked; the answer carries
- * the same one. Messages arrive only from [AppOrigin] — the web view enforces
+ * the same one. Messages arrive only from the server mode's [ServerOrigin] — the web view enforces
  * that, not this code.
  */
 sealed class BridgeRequest {

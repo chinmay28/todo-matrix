@@ -46,4 +46,14 @@ class LaunchTest {
         assertEquals("Only a subject", ShareText.title(" Only a subject ", null))
         assertEquals(ShareText.MAX_TITLE, ShareText.title(null, "x".repeat(800)).length)
     }
+
+    @Test
+    fun aSwitchOrAWidgetCellNamesItsMode() {
+        assertEquals(AppMode.PHONE, Launches.mode(Launches.ACTION_SWITCH, "phone"))
+        assertEquals(AppMode.SERVER, Launches.mode(Launches.ACTION_SWITCH, "server"))
+        assertEquals(AppMode.PHONE, Launches.mode(Launches.ACTION_ADD, "phone"))
+        assertNull(Launches.mode(Launches.ACTION_ADD, null))
+        assertNull(Launches.mode(send, "phone"))
+        assertNull(Launches.mode(Launches.ACTION_SWITCH, "elsewhere"))
+    }
 }

@@ -45,7 +45,7 @@ class TaskBook(private val file: TaskFile, private val clock: () -> Instant = In
 
     private fun load(): State {
         val text = file.read() ?: return State.EMPTY
-        return when (val r = Backup.fromBackup(text.removePrefix("﻿"))) {
+        return when (val r = Backup.fromBackup(text.removePrefix("\uFEFF"))) {
             is Backup.Result.Ok -> {
                 loadSkipped = r.skipped
                 State(r.tasks)

@@ -6,14 +6,14 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.webkit.WebView
-import androidx.appcompat.app.AppCompatActivity
+import androidx.activity.ComponentActivity
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
-import io.github.chinmay28.todomatrix.core.AppOrigin
 import io.github.chinmay28.todomatrix.core.BridgeReply
 import io.github.chinmay28.todomatrix.core.BridgeRequest
+import io.github.chinmay28.todomatrix.core.ServerOrigin
 import io.github.chinmay28.todomatrix.core.TransferAction
 import io.github.chinmay28.todomatrix.core.TransferException
 import io.github.chinmay28.todomatrix.core.TransferMeta
@@ -26,16 +26,20 @@ import java.io.OutputStream
 import java.util.concurrent.Executors
 
 /**
- * What the app adds to its page: assets/todomatrix-bridge.js, run before the
- * page's own scripts, and the `TodoMatrixAndroid` object it talks through.
+ * What the app adds to a server's page in the server mode:
+ * assets/todomatrix-bridge.js, run before the page's own scripts, and the
+ * `TodoMatrixAndroid` object it talks through.
  *
- * Both are given to [AppOrigin] alone — the web view itself checks where each
- * page and each message comes from. The script is what makes the backup
- * export (a blob download) and navigator.share() work in a web view, and
- * what defines window.todomatrixApp for the page; see [BridgeRequest].
+ * Both are given to that server's [origin] alone — the web view itself checks
+ * where each page and each message comes from. The script is what makes the
+ * backup export (a blob download) and navigator.share() work in a web view,
+ * and what defines window.todomatrixApp for the page; see [BridgeRequest].
+ * The page's posted counts are not used: the widget shows the phone mode's
+ * own tasks.
  */
 class PageBridge(
-    private val activity: AppCompatActivity,
+    private val activity: ComponentActivity,
+    private val origin: ServerOrigin,
     private val onOpenAbout: () -> Unit,
 ) : WebViewCompat.WebMessageListener {
 
@@ -60,14 +64,14 @@ class PageBridge(
     @SuppressLint("RequiresFeature")
     fun install(web: WebView) {
         if (!supported) return
-        val rules = setOf(AppOrigin.ORIGIN)
+        val rules = setOf(origin.toString())
         WebViewCompat.addWebMessageListener(web, OBJECT_NAME, rules, this)
         if (!needsLateInjection) WebViewCompat.addDocumentStartJavaScript(web, script(), rules)
     }
 
     /** For web views without document-start scripts: run it as the page starts. */
     fun onPageStarted(web: WebView, url: String) {
-        if (supported && needsLateInjection && AppOrigin.contains(url)) web.evaluateJavascript(script(), null)
+        if (supported && needsLateInjection && origin.contains(url)) web.evaluateJavascript(script(), null)
     }
 
     private fun script(): String {
@@ -96,7 +100,7 @@ class PageBridge(
         when (request) {
             is BridgeRequest.Hello -> reply(BridgeReply.ok(request.re, "platform" to "android", "version" to BuildConfig.VERSION_NAME))
             is BridgeRequest.OpenAbout -> main.post(onOpenAbout)
-            is BridgeRequest.PostCounts -> io.execute { CountsWidget.update(activity.applicationContext, request.counts) }
+            is BridgeRequest.PostCounts -> Unit
             is BridgeRequest.Share -> share(request, reply)
             else -> io.execute { transfer(request, reply) }
         }

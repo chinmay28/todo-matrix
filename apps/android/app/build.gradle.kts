@@ -1,24 +1,15 @@
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
+    id("org.jetbrains.kotlin.plugin.compose")
 }
 
-// The app is the web app itself, carried inside the APK: `npm run
-// build:android` in the repository root (the PWA bundle without its service
-// worker) is copied into assets/web/ and served from there by
-// WebViewAssetLoader. There is no server and no network.
+// Two modes, chosen on the first screen (core/Modes.kt): a self-hosted To Do
+// Matrix in an origin-locked web view, or the native app (Jetpack Compose)
+// with its tasks on the phone. Neither carries the web bundle any more.
 //
-//   -PwebBuild=false     do not run npm; use the dist-android/ already built
-//                        (CI builds the web app first, then the APK)
-//   -PnpmCommand=/p/npm  the npm command, if it is not on PATH
 //   -PappVersionName=v2026.11.40 -PappVersionCode=40
 //                        the release's version and commit count (release.yml)
-val repoRoot = rootProject.projectDir.resolve("../..").canonicalFile
-val runWebBuild = (findProperty("webBuild") as String?) != "false"
-val npmCommand = (findProperty("npmCommand") as String?) ?: "npm"
-val webDist = repoRoot.resolve("dist-android")
-val webAssets = layout.buildDirectory.dir("generated/webAssets")
-
 android {
     namespace = "io.github.chinmay28.todomatrix"
     compileSdk = 35
@@ -37,6 +28,7 @@ android {
 
     buildFeatures {
         buildConfig = true
+        compose = true
     }
 
     buildTypes {
@@ -59,8 +51,6 @@ android {
         }
     }
 
-    sourceSets["main"].assets.srcDir(webAssets)
-
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -78,39 +68,6 @@ android {
     }
 }
 
-val buildWebBundle = tasks.register<Exec>("buildWebBundle") {
-    description = "Builds the web app for the APK (npm run build:android)"
-    workingDir = repoRoot
-    commandLine(npmCommand, "run", "build:android")
-    outputs.dir(webDist)
-    // The bundle carries the version, which comes from git, not from any
-    // input Gradle can see — so never trust a previous run. Vite takes a
-    // second or two.
-    outputs.upToDateWhen { false }
-}
-
-val copyWebBundle = tasks.register<Sync>("copyWebBundle") {
-    description = "Copies the web bundle into the APK's assets/web/"
-    if (runWebBuild) dependsOn(buildWebBundle)
-    from(webDist)
-    into(webAssets.map { it.dir("web") })
-    doFirst {
-        // Without it the APK installs and shows nothing; fail here instead.
-        if (!webDist.resolve("index.html").isFile) {
-            throw GradleException(
-                "no web bundle at $webDist — run `npm ci && npm run build:android` in ${repoRoot.path}" +
-                    (if (runWebBuild) "" else " (or drop -PwebBuild=false to let Gradle run it)"),
-            )
-        }
-        // A plain `npm run build` has a service worker, which inside the APK
-        // would only be a second cache that could serve a stale bundle.
-        if (webDist.resolve("sw.js").exists()) {
-            throw GradleException("$webDist has a service worker — it is a PWA build; use `npm run build:android`")
-        }
-    }
-}
-tasks.named("preBuild") { dependsOn(copyWebBundle) }
-
 dependencies {
     implementation(project(":core"))
     implementation("androidx.core:core-ktx:1.13.1")
@@ -118,4 +75,12 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.webkit:webkit:1.12.1")
     implementation("com.google.android.material:material:1.12.0")
+
+    // The phone mode.
+    implementation(platform("androidx.compose:compose-bom:2024.10.01"))
+    implementation("androidx.compose.ui:ui")
+    implementation("androidx.compose.foundation:foundation")
+    implementation("androidx.compose.material3:material3")
+    implementation("androidx.activity:activity-compose:1.9.3")
+    implementation("androidx.navigation:navigation-compose:2.8.3")
 }

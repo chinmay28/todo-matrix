@@ -1,26 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- No permissions at all, INTERNET included. The web app is inside the
-         APK and served by WebViewAssetLoader from the app's own assets; no
-         request ever needs the network, and without the permission none can
-         be made. Saving a backup goes through MediaStore (no storage
-         permission from Android 10), opening one through the system picker. -->
+    <!-- INTERNET, and nothing else: "Connect to a server" opens a self-hosted
+         To Do Matrix in a web view. "Run on this phone" makes no request at
+         all. Saving a backup goes through MediaStore (no storage permission
+         from Android 10), opening one through the system picker. -->
+    <uses-permission android:name="android.permission.INTERNET" />
 
-    <!-- allowBackup off: the tasks live in the web view's storage, whose files
-         are not safe to copy while the app runs. A backup is the JSON export,
-         which the person keeps where they like. -->
+    <!-- allowBackup off, as before: the tasks are a file the app rewrites, and
+         the server mode's page keeps its own in the web view's storage, which
+         is not safe to copy while the app runs. A backup is the JSON export.
+         usesCleartextTraffic: a self-hosted server on the LAN is often plain
+         http (scripts/serve.mjs, port 8688); the web view loads only the one
+         address the person typed (core/NavigationPolicy). -->
     <application
+        android:name=".TodoMatrixApp"
         android:allowBackup="false"
+        android:usesCleartextTraffic="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.TodoMatrix">
 
-        <!-- Not uiMode: a light/dark switch recreates the activity, so the
-             page's prefers-color-scheme follows it (the tasks are in
-             localStorage; nothing is lost but an open sheet). -->
+        <!-- Not uiMode: a light/dark switch recreates the activity, so both
+             modes follow it (the tasks are saved after every change; nothing
+             is lost but an open sheet). -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|density"
@@ -35,6 +40,11 @@
                  pre-set to a quadrant (core/Launch.kt). -->
             <intent-filter>
                 <action android:name="io.github.chinmay28.todomatrix.ADD" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+            <!-- The launcher's "Switch to phone / server" (Shortcuts.kt). -->
+            <intent-filter>
+                <action android:name="io.github.chinmay28.todomatrix.SWITCH" />
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <!-- Text shared from another app becomes a new task's title. -->

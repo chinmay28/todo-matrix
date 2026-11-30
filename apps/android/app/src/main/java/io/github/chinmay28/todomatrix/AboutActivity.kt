@@ -26,8 +26,8 @@ import io.github.chinmay28.todomatrix.core.DevFlash
  * fades in and out, the badge lands with a small overshoot. The timeline is
  * [DevFlash]'s; this only draws it.
  *
- * There is no server and so no setup screen; this is where the version and
- * the badge live. Reached from the page's ⋯ menu and the launcher shortcut.
+ * Reached from the phone mode's ⋯ menu and the server mode's ⋮ menu (and
+ * from a server page's own ⋯ → About this app, through the page bridge).
  */
 class AboutActivity : AppCompatActivity() {
     private lateinit var content: View

@@ -3,11 +3,10 @@ package io.github.chinmay28.todomatrix.core
 import org.json.JSONObject
 
 /**
- * The open-task count of each quadrant — what the home-screen widget shows.
- *
- * The page posts them after every change (window.todomatrixApp.counts), so
- * the widget never reads the page's storage and never needs to know how the
- * tasks are kept: the store logic stays in one place, the web app.
+ * The open-task count of each quadrant — what the matrix cards and the
+ * home-screen widget show ([Store.openCounts]). The widget keeps the last
+ * ones it drew, so [encode]/[decode] round-trip them; [fromJson] reads the
+ * `{ do, schedule, delegate, later }` a server page posts over the bridge.
  */
 data class Counts(private val values: Map<Quadrant, Int>) {
     init {
