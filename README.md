@@ -40,10 +40,15 @@ offline.
 
 ## Android app
 
-**[To Do Matrix for Android](docs/android.md)** is the same app with nothing
-to host: the whole web app is inside the APK, so it needs no server and no
-network, and adds launcher shortcuts per quadrant, a share target, a
-home-screen widget and backups to Downloads. Install
+**[To Do Matrix for Android](docs/android.md)** asks on its first screen
+where your tasks are: **Run on this phone** is a native To Do Matrix (Kotlin
+and Jetpack Compose, the same screens and the same rules as the web app,
+ported into `apps/android/core` and held to `src/store.ts` / `src/backup.ts`
+by their own tests) with the tasks on the phone and no network at all;
+**Connect to a server** opens a self-hosted install in the app. One tap
+switches between the two, losing nothing. Both have launcher shortcuts per
+quadrant and a share target; the phone has a home-screen widget; backups
+are the same file as the web app's. Install
 [`todo-matrix.apk`](https://github.com/chinmay28/todo-matrix/releases/latest/download/todo-matrix.apk)
 from the latest release. How it is built: [`apps/android`](apps/android/README.md).
 
@@ -92,7 +97,9 @@ Configure with environment variables (all optional): `TODOMATRIX_REPO`,
 ## Local-first
 
 Tasks are stored in the browser's `localStorage` on the device — there is no
-server and no account. Loading is defensive (a corrupt value is dropped, never
+server-side storage and no account. That holds for a self-hosted install too:
+`serve.mjs` only serves the files, and each browser (or the Android app's
+*Connect to a server* web view) keeps its own tasks. Loading is defensive (a corrupt value is dropped, never
 thrown) and the storage key is versioned (`todo-matrix/v1`) so a future
 schema change can migrate.
 
@@ -127,7 +134,6 @@ npm run dev        # http://localhost:5173 (also reachable on your tailnet)
 npm test           # vitest (store, component, bridge tests) + the icon drift check
 npm run typecheck  # tsc --noEmit
 npm run build      # typecheck + production bundle in dist/
-npm run build:android  # the same bundle without the service worker, for the APK
 npm run preview    # serve the production build
 ```
 
@@ -148,7 +154,7 @@ scripts/version.mjs   the one place the version number is assembled
 scripts/serve.mjs     dependency-free static server (production serving path)
 scripts/quickstart.sh one-command self-host installer / upgrader / uninstaller (systemd)
 scripts/icons.mjs     derives every Android icon from public/icon.svg (npm run icons)
-apps/android/         the Android app (Kotlin; the web bundle in its assets)
+apps/android/         the Android app (Kotlin: a native phone mode, and a server mode)
 docs/android.md       the Android app's user guide
 ```
 
