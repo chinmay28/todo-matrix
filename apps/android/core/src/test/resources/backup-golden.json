@@ -1,0 +1,35 @@
+{
+  "app": "todo-matrix",
+  "format": 1,
+  "exportedAt": "2026-11-30T12:34:56.789Z",
+  "tasks": [
+    {
+      "id": "7d3f0c3e-1b2a-4c5d-9e8f-0a1b2c3d4e5f",
+      "title": "Pay rent",
+      "quadrant": "do",
+      "createdAt": "2026-11-16T09:00:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "b",
+      "title": "Say \"hi\" \\ to Zoë — 日本 🎉",
+      "quadrant": "schedule",
+      "createdAt": "2026-11-16T09:01:00.000Z",
+      "completedAt": "2026-11-17T08:00:00.123Z"
+    },
+    {
+      "id": "c",
+      "title": "tab\there\u0001 / slash   sep \ud800 lone",
+      "quadrant": "delegate",
+      "createdAt": "2026-11-16T09:02:00.000Z",
+      "completedAt": null
+    },
+    {
+      "id": "d",
+      "title": "Later",
+      "quadrant": "later",
+      "createdAt": "2026-11-16T09:03:00.000Z",
+      "completedAt": null
+    }
+  ]
+}
