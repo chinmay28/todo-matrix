@@ -600,6 +600,9 @@ button {
   max-width: 720px;
   width: 100%;
   margin: 0 auto;
+  /* The menu and a long list of conflicts can outgrow a small screen. */
+  max-height: 100%;
+  overflow-y: auto;
 }
 
 .addsheet,
@@ -681,6 +684,7 @@ button {
   color: var(--bg);
 }
 
+.btn:disabled,
 .btn--primary:disabled {
   opacity: 0.45;
   cursor: default;
@@ -743,4 +747,93 @@ button {
 
 .menusheet__about {
   margin-right: auto;
+}
+
+/* --- Sync -------------------------------------------------------------- */
+
+/* The notice above the matrix while a conflict waits: amber, like Delegate —
+   something to hand a decision to, not an error. */
+.syncnotice {
+  margin: 0.6rem 0 0;
+  padding: 0.6rem 0.8rem;
+  border: 1px solid color-mix(in srgb, var(--c-delegate) 55%, transparent);
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--c-delegate) 14%, var(--surface));
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.syncwarn {
+  color: var(--danger);
+}
+
+.syncform {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.syncform .addsheet__input {
+  flex: 1;
+  min-width: 0;
+}
+
+.conflicts {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+/* The versions side by side, each with its own button. */
+.conflict__versions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.6rem;
+}
+
+.conflict__version {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.conflict__where {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.conflict__title {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.conflict__version--deleted .conflict__title {
+  color: var(--danger);
+}
+
+.conflict__detail {
+  font-size: 0.85rem;
+  color: var(--q, var(--muted));
+  min-height: 1.2em;
+}
+
+.conflict__version .btn {
+  margin-top: auto;
 }

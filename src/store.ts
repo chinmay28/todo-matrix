@@ -1,3 +1,4 @@
+import { applyChanges, type Change } from '../scripts/sync-core.mjs';
 import { isQuadrantId, QUADRANTS, type QuadrantId, type Task } from './types.js';
 
 export interface State {
@@ -12,7 +13,15 @@ export type Action =
   | { type: 'remove'; id: string }
   | { type: 'clearDone'; quadrant: QuadrantId }
   /** Merge tasks from a backup: same id → the backup's copy, new id → added. */
-  | { type: 'import'; tasks: Task[] };
+  | { type: 'import'; tasks: Task[] }
+  /**
+   * What a sync brought (src/sync/): each change applies only where the task
+   * is still as the sync saw it, so an edit made in the meantime is never
+   * written over — it goes out at the next exchange instead.
+   */
+  | { type: 'sync'; changes: Change[] }
+  /** The list as another tab of this browser just saved it. */
+  | { type: 'replace'; tasks: Task[] };
 
 export const emptyState: State = { tasks: [] };
 
@@ -60,6 +69,10 @@ export function reduce(state: State, action: Action): State {
       const added = [...incoming.values()].filter((t) => !known.has(t.id));
       return { tasks: [...kept, ...added] };
     }
+    case 'sync':
+      return action.changes.length === 0 ? state : { tasks: applyChanges(state.tasks, action.changes) };
+    case 'replace':
+      return { tasks: action.tasks };
   }
 }
 
@@ -91,7 +104,7 @@ export function doneTasks(state: State, quadrant: QuadrantId): Task[] {
 // a corrupt or foreign value must never brick the app, so anything that
 // doesn't parse into valid tasks is dropped rather than thrown.
 
-const STORAGE_KEY = 'todo-matrix/v1';
+export const STORAGE_KEY = 'todo-matrix/v1';
 
 type StorageLike = Pick<Storage, 'getItem' | 'setItem'>;
 
@@ -102,6 +115,11 @@ export function load(storage: StorageLike): State {
   } catch {
     return emptyState;
   }
+  return parse(raw);
+}
+
+/** The state in a stored value — what `load` reads, or a `storage` event carries. */
+export function parse(raw: string | null): State {
   if (raw === null) return emptyState;
   try {
     const parsed: unknown = JSON.parse(raw);

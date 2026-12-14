@@ -6,6 +6,8 @@ import android.content.SharedPreferences
 import android.util.AtomicFile
 import io.github.chinmay28.todomatrix.core.AppMode
 import io.github.chinmay28.todomatrix.core.ModeState
+import io.github.chinmay28.todomatrix.core.PhoneSync
+import io.github.chinmay28.todomatrix.core.SyncSettings
 import io.github.chinmay28.todomatrix.core.TaskBook
 import io.github.chinmay28.todomatrix.core.TaskFile
 import java.io.File
@@ -13,8 +15,9 @@ import java.io.FileNotFoundException
 
 /**
  * The process: one [TaskBook] (the phone mode's tasks), shared by the
- * screens and the widget, and the remembered mode. Every change to the tasks
- * redraws the widget.
+ * screens and the widget, the remembered mode, and the phone mode's sync
+ * with a server ([SyncRunner]; off until turned on). Every change to the
+ * tasks redraws the widget.
  */
 class TodoMatrixApp : Application() {
     val tasks: TaskBook by lazy {
@@ -25,7 +28,17 @@ class TodoMatrixApp : Application() {
 
     val modes: ModeStore by lazy { ModeStore(this) }
 
+    /**
+     * The phone mode's sync. Its bookkeeping is files/sync.json, beside the
+     * tasks and never in them: tasks.json stays a backup file, byte for byte.
+     */
+    val sync: SyncRunner by lazy {
+        SyncRunner(tasks, PhoneSync(tasks, TaskFileStore(File(filesDir, SYNC_NAME), "sync")), SyncSettingsStore(this))
+    }
+
     companion object {
+        const val SYNC_NAME = "sync.json"
+
         fun of(context: Context): TodoMatrixApp = context.applicationContext as TodoMatrixApp
     }
 }
@@ -34,9 +47,10 @@ class TodoMatrixApp : Application() {
  * The phone mode's tasks on disk: files/tasks.json, a To Do Matrix backup
  * file ([io.github.chinmay28.todomatrix.core.Backup]) rewritten whole after
  * every change, atomically, so a crash leaves the old file or the new one,
- * never half of either.
+ * never half of either. The sync bookkeeping (files/sync.json) is kept the
+ * same way; [stem] names what a file that does not read is set aside as.
  */
-class TaskFileStore(private val file: File) : TaskFile {
+class TaskFileStore(private val file: File, private val stem: String = "tasks") : TaskFile {
     private val atomic = AtomicFile(file)
 
     // Only "there is no file" reads as no tasks. Any other failure is thrown:
@@ -59,7 +73,7 @@ class TaskFileStore(private val file: File) : TaskFile {
     }
 
     override fun quarantine() {
-        if (file.exists()) file.renameTo(File(file.parentFile, "tasks.unreadable-${System.currentTimeMillis()}.json"))
+        if (file.exists()) file.renameTo(File(file.parentFile, "$stem.unreadable-${System.currentTimeMillis()}.json"))
     }
 
     companion object {
@@ -89,5 +103,32 @@ class ModeStore(context: Context) {
         const val KEY_MODE = "mode"
         const val KEY_ADDRESS = "server_address"
         const val KEY_LEGACY = "legacy_done"
+    }
+}
+
+/** Whether the phone mode syncs and with which server ([SyncSettings]), and when it last did. */
+class SyncSettingsStore(context: Context) {
+    private val prefs: SharedPreferences = context.getSharedPreferences("sync", Context.MODE_PRIVATE)
+
+    fun load(): SyncSettings = SyncSettings(
+        enabled = prefs.getBoolean(KEY_ENABLED, false),
+        address = prefs.getString(KEY_ADDRESS, "") ?: "",
+    )
+
+    fun save(s: SyncSettings) {
+        prefs.edit().putBoolean(KEY_ENABLED, s.enabled).putString(KEY_ADDRESS, s.address).apply()
+    }
+
+    /** When an exchange last worked, in epoch milliseconds; null when none has. */
+    var lastSyncAt: Long?
+        get() = prefs.getLong(KEY_LAST, 0L).takeIf { it > 0L }
+        set(value) {
+            prefs.edit().putLong(KEY_LAST, value ?: 0L).apply()
+        }
+
+    private companion object {
+        const val KEY_ENABLED = "enabled"
+        const val KEY_ADDRESS = "address"
+        const val KEY_LAST = "last_sync_at"
     }
 }

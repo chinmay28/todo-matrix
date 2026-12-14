@@ -56,7 +56,9 @@ import kotlin.concurrent.thread
  * — the native phone app ([PhoneApp]) or a server's page ([ServerWeb]).
  * Either mode switches to the other in one tap (its mode badge, its menu,
  * the launcher's "Switch to …" shortcut), and a switch only changes which
- * mode is remembered: each mode's data stays exactly where it is.
+ * mode is remembered: each mode's data stays exactly where it is. (The two
+ * come to hold the same tasks only by syncing with the same server — the
+ * phone mode through [SyncRunner], the server's page by itself.)
  *
  * Launcher shortcuts, shared text and the widget's cells arrive here as
  * intents ([Launches]) and open the add sheet in the mode they name, or the
@@ -123,6 +125,18 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         take(intent)
+    }
+
+    // The phone's own tasks sync (when that is turned on) while the app is in
+    // front, whichever mode is showing.
+    override fun onStart() {
+        super.onStart()
+        app.sync.start()
+    }
+
+    override fun onStop() {
+        app.sync.stop()
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -342,7 +356,14 @@ class MainActivity : ComponentActivity() {
                             onDevFlash = { flash = true },
                         )
                     }
-                    Screen.Phone -> PhoneApp(app.tasks, phoneActions, addRequest, onRequestTaken = { addRequest = null })
+                    Screen.Phone -> PhoneApp(
+                        app.tasks,
+                        phoneActions,
+                        app.sync,
+                        serverAddress = modeState.serverAddress,
+                        request = addRequest,
+                        onRequestTaken = { addRequest = null },
+                    )
                     is Screen.Server -> {
                         val web = server ?: return@Box
                         BackHandler { if (!web.back()) finish() }
