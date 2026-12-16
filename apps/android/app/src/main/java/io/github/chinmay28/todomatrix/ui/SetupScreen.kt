@@ -112,7 +112,7 @@ fun SetupScreen(
         )
         ModeCard(
             title = "Connect to a server",
-            body = "Your To Do Matrix is self-hosted on another machine — a Raspberry Pi, a desktop, a server. This phone opens it, like a browser would. That page keeps its tasks in this phone's copy of it, not on the server.",
+            body = "Your To Do Matrix is self-hosted on another machine — a Raspberry Pi, a desktop, a server. This phone opens it, like a browser would. That page keeps its tasks in this phone's copy of it, and can sync them with the server from its menu.",
             selected = mode == AppMode.SERVER,
             onClick = { mode = AppMode.SERVER },
         ) {

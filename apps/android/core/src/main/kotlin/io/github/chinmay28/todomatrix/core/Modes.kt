@@ -5,10 +5,13 @@ package io.github.chinmay28.todomatrix.core
  *
  * - [SERVER]: a self-hosted To Do Matrix (scripts/serve.mjs) in an
  *   origin-locked web view. That page keeps its tasks in the web view's own
- *   storage for that address, on this phone; the server only serves files.
- * - [PHONE]: the native app, its tasks in a file on this phone ([TaskBook]).
+ *   storage for that address, on this phone, and syncs them with the server
+ *   when that is turned on in the page's menu.
+ * - [PHONE]: the native app, its tasks in a file on this phone ([TaskBook]),
+ *   synced with a server when that is turned on in its menu ([PhoneSync]).
  *
- * Each keeps its own data. Switching never moves, merges or deletes either.
+ * Each keeps its own data. Switching never moves, merges or deletes either;
+ * the two hold the same tasks only when both sync with the same server.
  */
 enum class AppMode(val id: String) {
     SERVER("server"),

@@ -1,9 +1,10 @@
 name: To Do Matrix (Android app)
 
 # Builds the phone app and runs its tests whenever it changes, or anything it
-# is held to: the phone mode is a port of src/store.ts and src/backup.ts
-# (:core's tests read src/types.ts and share backup files with
-# src/backup.test.ts), and the server mode drives a server's page through the
+# is held to: the phone mode is a port of src/store.ts, src/backup.ts and the
+# sync merge in scripts/sync-core.mjs (:core's tests read src/types.ts, share
+# backup files with src/backup.test.ts and sync cases with
+# src/sync/core.test.ts), and the server mode drives a server's page through the
 # hooks the web suite covers (src/launch.ts, src/native.ts, the bridge).
 # `npm test` also fails if the app's icons have drifted from public/icon.svg.
 # The APK no longer carries the web bundle.
@@ -21,6 +22,8 @@ on:
       - "build-version.ts"
       - "scripts/version.mjs"
       - "scripts/icons.mjs"
+      - "scripts/sync-core.mjs"
+      - "scripts/serve.mjs"
       - ".github/workflows/android.yml"
   push:
     branches: [main]
@@ -35,6 +38,8 @@ on:
       - "build-version.ts"
       - "scripts/version.mjs"
       - "scripts/icons.mjs"
+      - "scripts/sync-core.mjs"
+      - "scripts/serve.mjs"
       - ".github/workflows/android.yml"
   workflow_dispatch:
 

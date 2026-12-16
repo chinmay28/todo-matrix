@@ -29,6 +29,11 @@ import { APP_VERSION } from './version.js';
 import { parseLaunch, type Launch } from './launch.js';
 import { backupFileName, fromBackup, toBackup } from './backup.js';
 import { nativeApp } from './native.js';
+import { Sheet } from './sheet.js';
+import { useSync } from './sync/use-sync.js';
+import { ConflictSheet, SyncNotice, SyncSection } from './sync/ui.js';
+import type { SyncEngine, SyncStatus } from './sync/engine.js';
+import { whereText } from './sync/words.js';
 
 const PREVIEW_COUNT = 3;
 
@@ -43,12 +48,17 @@ export function App() {
   const [adding, setAdding] = useState<(Launch & { seq: number }) | null>(null);
   const [menu, setMenu] = useState(false);
   const [selected, setSelected] = useState<Task | null>(null);
+  const [choosing, setChoosing] = useState(false);
 
   useEffect(() => {
     save(window.localStorage, state);
     // Inside the Android app, the home-screen widget shows these counts.
     nativeApp()?.counts(openCounts(state));
   }, [state]);
+
+  // After the save above, so the engine reads the list as just saved. Off
+  // until turned on in the menu; see src/sync/engine.ts.
+  const sync = useSync(state, dispatch);
 
   useEffect(() => {
     const take = () => {
@@ -58,6 +68,7 @@ export function App() {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
       setSelected(null);
       setMenu(false);
+      setChoosing(false);
       setAdding((prev) => ({ ...launch, seq: (prev?.seq ?? 0) + 1 }));
     };
     take();
@@ -76,6 +87,7 @@ export function App() {
       {focus === null ? (
         <MatrixView
           state={state}
+          notice={<SyncNotice conflicts={sync.status.conflicts} onOpen={() => setChoosing(true)} />}
           onOpen={setFocus}
           onAdd={() => setAdding({ quadrant: null, title: '', seq: 0 })}
           onMenu={() => setMenu(true)}
@@ -110,8 +122,20 @@ export function App() {
       {menu && (
         <MenuSheet
           state={state}
+          sync={sync}
           onImport={(tasks) => dispatch({ type: 'import', tasks })}
+          onConflicts={() => {
+            setMenu(false);
+            setChoosing(true);
+          }}
           onClose={() => setMenu(false)}
+        />
+      )}
+      {choosing && (
+        <ConflictSheet
+          conflicts={sync.status.conflicts}
+          onKeep={(id, version) => sync.engine.keep(id, version)}
+          onClose={() => setChoosing(false)}
         />
       )}
       {selectedLive && (
@@ -131,11 +155,14 @@ export function App() {
 
 function MatrixView({
   state,
+  notice,
   onOpen,
   onAdd,
   onMenu,
 }: {
   state: State;
+  /** Shown between the header and the matrix: the sync conflict notice. */
+  notice: ReactNode;
   onOpen: (q: QuadrantId) => void;
   onAdd: () => void;
   onMenu: () => void;
@@ -166,6 +193,7 @@ function MatrixView({
           <DevMark />
         </span>
       </header>
+      {notice}
       <main className="matrix" aria-label="Eisenhower matrix">
         <div className="matrix__corner" aria-hidden="true" />
         <div className="matrix__axis matrix__axis--col" aria-hidden="true">
@@ -379,28 +407,7 @@ function TaskRow({
 }
 
 // ---------------------------------------------------------------------------
-// Bottom sheets. Both are plain fixed overlays — no portal or focus-trap
-// library; the backdrop click and Close buttons are enough at this size.
-
-function Sheet({ onClose, label, children }: {
-  onClose: () => void;
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="sheet">
-      <button
-        type="button"
-        className="sheet__backdrop"
-        aria-label="Close"
-        onClick={onClose}
-      />
-      <div className="sheet__panel" role="dialog" aria-modal="true" aria-label={label}>
-        {children}
-      </div>
-    </div>
-  );
-}
+// Bottom sheets (the Sheet itself is src/sheet.tsx).
 
 /**
  * Global add: name the task, then answer the only two questions the matrix
@@ -543,19 +550,24 @@ function TaskSheet({
 }
 
 /**
- * Backup and more. Tasks live only in this browser's storage, so this is
- * where a person keeps a copy (export, or share it straight to Drive / mail
- * where the browser can share files) and brings one back (import merges —
- * it never removes a task). Inside the Android app it also opens the app's
- * own About screen.
+ * Backup and more. Tasks live in this browser's storage, so this is where a
+ * person keeps a copy (export, or share it straight to Drive / mail where
+ * the browser can share files) and brings one back (import merges — it
+ * never removes a task), and where this device is set to sync with a server
+ * (src/sync/). Inside the Android app it also opens the app's own About
+ * screen.
  */
 function MenuSheet({
   state,
+  sync,
   onImport,
+  onConflicts,
   onClose,
 }: {
   state: State;
+  sync: { engine: SyncEngine; status: SyncStatus };
   onImport: (tasks: Task[]) => void;
+  onConflicts: () => void;
   onClose: () => void;
 }) {
   const fileRef = useRef<HTMLInputElement>(null);
@@ -613,7 +625,7 @@ function MenuSheet({
       <div className="menusheet">
         <p className="tasksheet__label">Backup</p>
         <p className="menusheet__note">
-          Your tasks are kept only on this device. Export a backup to keep a copy
+          {whereText(sync.status.label, 'device')} Export a backup to keep a copy
           or to move them; importing one adds its tasks to these.
         </p>
         <div className="menusheet__row">
@@ -645,6 +657,15 @@ function MenuSheet({
             {message}
           </p>
         )}
+        <SyncSection
+          status={sync.status}
+          now={Date.now()}
+          onCheckOwn={() => void sync.engine.checkOwn()}
+          onEnable={(address) => sync.engine.enable(address)}
+          onDisable={() => sync.engine.disable()}
+          onSyncNow={() => void sync.engine.syncNow()}
+          onConflicts={onConflicts}
+        />
         <div className="sheet__actions">
           {app && (
             <button type="button" className="btn menusheet__about" onClick={() => app.about()}>

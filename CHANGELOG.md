@@ -12,6 +12,47 @@ without one is an ordinary commit and is skipped; a tag without one fails.
 `## Unreleased` never matches a version — rename it to the version when
 cutting the release.
 
+## v2026.12.16
+
+### Sync between devices
+
+Your devices can now hold the same tasks. Each one — a browser, an installed
+PWA, the Android app — still keeps its own complete copy and works by itself;
+turn sync on (**⋯ → Sync**) and it also exchanges with the To Do Matrix
+server you host, a moment after every change, every 30 seconds while open,
+and when it comes back online. When the server or the network is away,
+nothing changes on the device, and it catches up when they return.
+
+- **Off until you turn it on, per device**, and the first sync is a merge:
+  what the device has and what the server has are both kept.
+- **Conflicts are asked, never guessed.** Different tasks never conflict. One
+  task changed in two places while they were apart (or changed in one and
+  deleted in the other) is not overwritten: a notice appears above the
+  matrix on every device, and a sheet shows the versions side by side for
+  you to choose. Choose once, anywhere; it travels to the rest.
+- **The server** (`scripts/serve.mjs`) gains `POST /api/sync/exchange` and
+  `GET /api/sync`, and keeps its copy in one JSON file, written atomically
+  (`--data` / `TODOMATRIX_DATA`; `off` for a static server as before). It is
+  still dependency-free, and still has no authentication — keep it on a
+  network you trust. Pages served from other addresses can sync with it only
+  if listed in `--sync-origins` / `TODOMATRIX_SYNC_ORIGINS`.
+- **The installer** (`scripts/quickstart.sh`) gives the service a data
+  directory, `/var/lib/todo-matrix` (`TODOMATRIX_DATA_DIR`), outside the web
+  root an upgrade swaps: upgrades and rollbacks leave it alone, and
+  `--uninstall` keeps it and prints how to remove it. Re-run the installer to
+  get sync on an existing install. It now installs `sync-core.mjs` beside
+  `serve.mjs`, and the release tarball carries both.
+- **Android, Run on this phone**: the same sync, natively — **⋯ → Sync**,
+  the server's address, and the same notice and sheet in the same words. The
+  merge is a Kotlin port held to the web one by shared case files. The tasks
+  file and the backup format are unchanged; sync's bookkeeping is a separate
+  file that an exported backup does not include. The app still asks for no
+  permission but INTERNET.
+- **Android, Connect to a server**: it is the server's page, so it syncs
+  from the page's own menu, as in a browser.
+- Nothing about stored tasks or backup files changed; two tabs of one
+  browser now also stay in step with each other.
+
 ## v2026.11.15
 
 ### To Do Matrix for Android: run on this phone, or connect to a server

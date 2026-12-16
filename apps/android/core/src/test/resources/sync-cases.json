@@ -1,0 +1,6264 @@
+{
+  "about": "Sync cases shared by scripts/sync-core.mjs + src/sync/words.ts (src/sync/core.test.ts) and the Android app's core/Sync.kt + core/SyncWords.kt (SyncCasesTest). Written by UPDATE_SYNC_CASES=1 npm test from src/sync/cases.ts; never edited by hand.",
+  "merge": [
+    {
+      "name": "a task never heard of arrives",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": []
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": null,
+            "to": {
+              "id": "x",
+              "title": "Task x",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a newer copy replaces mine",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": {
+              "id": "x",
+              "title": "Task x",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            "to": {
+              "id": "x",
+              "title": "Edited on b",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "an older copy changes nothing",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "the same copy changes nothing",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "the same change made in both places is joined, not asked about",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "later",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "later",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "later",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "different changes made in both places are both kept",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "a newer deletion removes mine",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": {
+              "id": "x",
+              "title": "Task x",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            "to": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "a deletion of a task never heard of is remembered",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": []
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "b": 2
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "b": 2
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "a stale copy does not bring a deleted task back",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2,
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 1
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "a copy newer than my deletion brings the task back",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": null,
+            "to": {
+              "id": "x",
+              "title": "Edited on b",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "deleted here and changed there is a conflict",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": null
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "changed here and deleted there is a conflict",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "deleted in both places is joined",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 1
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "a conflict parked at the server reaches a device that holds one side",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "a conflict parked at the server reaches a device that holds neither side",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "c": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "later",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "c": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "later",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": {
+              "id": "x",
+              "title": "Task x",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            "to": {
+              "id": "x",
+              "title": "Edited on b",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a pick made elsewhere settles the conflict here",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2,
+                  "b": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": {
+              "id": "x",
+              "title": "Edited on a",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            "to": {
+              "id": "x",
+              "title": "Edited on b",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "two different picks are a conflict again",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 3,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2,
+                  "b": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "the same pick made in two places is joined",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 3,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2,
+                  "b": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "the same state a second time changes nothing",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "changes to different tasks never conflict",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "b": 1
+                },
+                "task": {
+                  "id": "y",
+                  "title": "Task y",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "b": 2
+                },
+                "task": {
+                  "id": "y",
+                  "title": "Task y",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": "2026-12-01T10:00:00.000Z"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            },
+            {
+              "id": "y",
+              "versions": [
+                {
+                  "vv": {
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "y",
+                    "title": "Task y",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": "2026-12-01T10:00:00.000Z"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "y",
+            "from": {
+              "id": "y",
+              "title": "Task y",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            "to": {
+              "id": "y",
+              "title": "Task y",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": "2026-12-01T10:00:00.000Z"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a third change joins a conflict of two",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "c": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "later",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "c": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "later",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "a copy one side of a conflict has already seen changes nothing",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "later",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "one version number with two contents is kept as a conflict",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "a newer copy takes the place of the side of a conflict it follows",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 3
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "later",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "later",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": {
+              "id": "x",
+              "title": "Edited on a",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            "to": {
+              "id": "x",
+              "title": "Task x",
+              "quadrant": "later",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a task arrives next to my own",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "m",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "m",
+                  "title": "Task m",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "remote": {
+        "format": 1,
+        "instance": "s",
+        "records": [
+          {
+            "id": "n",
+            "versions": [
+              {
+                "vv": {
+                  "b": 1
+                },
+                "task": {
+                  "id": "n",
+                  "title": "Task n",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T10:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "o",
+            "versions": [
+              {
+                "vv": {
+                  "b": 3
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "m",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 1
+                  },
+                  "task": {
+                    "id": "m",
+                    "title": "Task m",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            },
+            {
+              "id": "n",
+              "versions": [
+                {
+                  "vv": {
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "n",
+                    "title": "Task n",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T10:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            },
+            {
+              "id": "o",
+              "versions": [
+                {
+                  "vv": {
+                    "b": 3
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "n",
+            "from": null,
+            "to": {
+              "id": "n",
+              "title": "Task n",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T10:00:00.000Z",
+              "completedAt": null
+            }
+          }
+        ]
+      }
+    }
+  ],
+  "track": [
+    {
+      "name": "a task the replica has not heard of is new",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": []
+      },
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "y",
+          "title": "Task y",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "expect": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "y",
+                  "title": "Task y",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a task that reads differently was edited",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 4
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Edited on a",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "expect": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2,
+                  "b": 4
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a task that is gone was deleted",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "tasks": [],
+      "expect": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "nothing changed, nothing counted",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 3
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Edited on a",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "expect": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 3
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a deleted task that is back (an import) is a change",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "expect": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 3
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "an edit while in conflict counts on my side only",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "later",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "expect": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 3
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "later",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "editing my side to say what the other says ends the conflict",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Edited on b",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "expect": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 3,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "deleting while in conflict keeps the other side",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "tasks": [],
+      "expect": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 3
+                },
+                "task": null
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "a list naming one id twice counts the later row",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": []
+      },
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "x",
+          "title": "Edited on a",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "expect": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "only the fields of a task are kept",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": []
+      },
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null,
+          "note": "not a field"
+        }
+      ],
+      "expect": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "picks": [
+    {
+      "name": "different picks are asked about again",
+      "a": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "format": 1,
+        "instance": "b",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keepA": {
+        "id": "x",
+        "title": "Edited on a",
+        "quadrant": "do",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "keepB": {
+        "id": "x",
+        "title": "Edited on b",
+        "quadrant": "do",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "expect": {
+        "pickedA": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "pickedB": {
+          "format": 1,
+          "instance": "b",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "a": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "b": {
+          "format": 1,
+          "instance": "b",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "server": {
+          "format": 1,
+          "instance": "s",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "the same pick on both converges",
+      "a": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "format": 1,
+        "instance": "b",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keepA": {
+        "id": "x",
+        "title": "Edited on b",
+        "quadrant": "do",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "keepB": {
+        "id": "x",
+        "title": "Edited on b",
+        "quadrant": "do",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "expect": {
+        "pickedA": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "pickedB": {
+          "format": 1,
+          "instance": "b",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "a": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "b": {
+          "format": 1,
+          "instance": "b",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "server": {
+          "format": 1,
+          "instance": "s",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "keeping the task on one and its deletion on the other is asked about again",
+      "a": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "format": 1,
+        "instance": "b",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": null
+              },
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keepA": {
+        "id": "x",
+        "title": "Edited on a",
+        "quadrant": "do",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "keepB": null,
+      "expect": {
+        "pickedA": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "pickedB": {
+          "format": 1,
+          "instance": "b",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "a": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "b": {
+          "format": 1,
+          "instance": "b",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": null
+                },
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "server": {
+          "format": 1,
+          "instance": "s",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "keeping the deletion on both converges",
+      "a": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "b": {
+        "format": 1,
+        "instance": "b",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": null
+              },
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keepA": null,
+      "keepB": null,
+      "expect": {
+        "pickedA": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "pickedB": {
+          "format": 1,
+          "instance": "b",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 2
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "a": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 2
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "b": {
+          "format": 1,
+          "instance": "b",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 2
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "server": {
+          "format": 1,
+          "instance": "s",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 2
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "resolve": [
+    {
+      "name": "keeping mine changes nothing on screen",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keep": {
+        "id": "x",
+        "title": "Edited on a",
+        "quadrant": "do",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "keeping the other puts it on screen",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keep": {
+        "id": "x",
+        "title": "Edited on b",
+        "quadrant": "do",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": {
+              "id": "x",
+              "title": "Edited on a",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            "to": {
+              "id": "x",
+              "title": "Edited on b",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeping the deletion removes mine",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keep": null,
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": {
+              "id": "x",
+              "title": "Edited on a",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            "to": null
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeping the task over my deletion brings it back",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": null
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keep": {
+        "id": "x",
+        "title": "Edited on b",
+        "quadrant": "do",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": null,
+            "to": {
+              "id": "x",
+              "title": "Edited on b",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "keeping my deletion",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": null
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keep": null,
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "one of three",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "c": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "later",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keep": {
+        "id": "x",
+        "title": "Task x",
+        "quadrant": "later",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3,
+                    "b": 1,
+                    "c": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "later",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": [
+          {
+            "id": "x",
+            "from": {
+              "id": "x",
+              "title": "Edited on a",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            "to": {
+              "id": "x",
+              "title": "Task x",
+              "quadrant": "later",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "a version that is no longer held changes nothing",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keep": {
+        "id": "x",
+        "title": "Task x",
+        "quadrant": "later",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "no such task changes nothing",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "nope",
+      "keep": {
+        "id": "x",
+        "title": "Edited on a",
+        "quadrant": "do",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "a": 1,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on b",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    },
+    {
+      "name": "a task that is not in conflict changes nothing",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "id": "x",
+      "keep": {
+        "id": "x",
+        "title": "Edited on a",
+        "quadrant": "do",
+        "createdAt": "2026-12-01T09:00:00.000Z",
+        "completedAt": null
+      },
+      "expect": {
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        "changes": []
+      }
+    }
+  ],
+  "apply": [
+    {
+      "name": "no changes",
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [],
+      "expect": [
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    },
+    {
+      "name": "an update where the task is as the sync saw it",
+      "tasks": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [
+        {
+          "id": "x",
+          "from": {
+            "id": "x",
+            "title": "Task x",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          },
+          "to": {
+            "id": "x",
+            "title": "Edited on b",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        }
+      ],
+      "expect": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "x",
+          "title": "Edited on b",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    },
+    {
+      "name": "an update is skipped where the task has moved on",
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Edited on a",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [
+        {
+          "id": "x",
+          "from": {
+            "id": "x",
+            "title": "Task x",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          },
+          "to": {
+            "id": "x",
+            "title": "Edited on b",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        }
+      ],
+      "expect": [
+        {
+          "id": "x",
+          "title": "Edited on a",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    },
+    {
+      "name": "a removal",
+      "tasks": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [
+        {
+          "id": "x",
+          "from": {
+            "id": "x",
+            "title": "Task x",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          },
+          "to": null
+        }
+      ],
+      "expect": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    },
+    {
+      "name": "a removal is skipped where the task has moved on",
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Edited on a",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [
+        {
+          "id": "x",
+          "from": {
+            "id": "x",
+            "title": "Task x",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          },
+          "to": null
+        }
+      ],
+      "expect": [
+        {
+          "id": "x",
+          "title": "Edited on a",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    },
+    {
+      "name": "an update of a task that has gone is skipped",
+      "tasks": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [
+        {
+          "id": "x",
+          "from": {
+            "id": "x",
+            "title": "Task x",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          },
+          "to": {
+            "id": "x",
+            "title": "Edited on b",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        }
+      ],
+      "expect": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    },
+    {
+      "name": "an arrival goes in by its creation time",
+      "tasks": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [
+        {
+          "id": "mid",
+          "from": null,
+          "to": {
+            "id": "mid",
+            "title": "Task mid",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T10:00:00.000Z",
+            "completedAt": null
+          }
+        }
+      ],
+      "expect": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "mid",
+          "title": "Task mid",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    },
+    {
+      "name": "an arrival newer than everything goes last",
+      "tasks": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "mid",
+          "title": "Task mid",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [
+        {
+          "id": "late",
+          "from": null,
+          "to": {
+            "id": "late",
+            "title": "Task late",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T11:00:00.000Z",
+            "completedAt": null
+          }
+        }
+      ],
+      "expect": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "mid",
+          "title": "Task mid",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    },
+    {
+      "name": "arrivals created at the same moment go in by id",
+      "tasks": [
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [
+        {
+          "id": "z",
+          "from": null,
+          "to": {
+            "id": "z",
+            "title": "Task z",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        },
+        {
+          "id": "b",
+          "from": null,
+          "to": {
+            "id": "b",
+            "title": "Task b",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        },
+        {
+          "id": "early",
+          "from": null,
+          "to": {
+            "id": "early",
+            "title": "Task early",
+            "quadrant": "do",
+            "createdAt": "2026-11-30T09:00:00.000Z",
+            "completedAt": null
+          }
+        }
+      ],
+      "expect": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "b",
+          "title": "Task b",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "z",
+          "title": "Task z",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    },
+    {
+      "name": "an arrival is skipped where the id is already held",
+      "tasks": [
+        {
+          "id": "x",
+          "title": "Edited on a",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [
+        {
+          "id": "x",
+          "from": null,
+          "to": {
+            "id": "x",
+            "title": "Edited on b",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        }
+      ],
+      "expect": [
+        {
+          "id": "x",
+          "title": "Edited on a",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    },
+    {
+      "name": "several at once",
+      "tasks": [
+        {
+          "id": "early",
+          "title": "Task early",
+          "quadrant": "do",
+          "createdAt": "2026-11-30T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ],
+      "changes": [
+        {
+          "id": "early",
+          "from": {
+            "id": "early",
+            "title": "Task early",
+            "quadrant": "do",
+            "createdAt": "2026-11-30T09:00:00.000Z",
+            "completedAt": null
+          },
+          "to": null
+        },
+        {
+          "id": "mid",
+          "from": null,
+          "to": {
+            "id": "mid",
+            "title": "Task mid",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T10:00:00.000Z",
+            "completedAt": null
+          }
+        },
+        {
+          "id": "x",
+          "from": {
+            "id": "x",
+            "title": "Task x",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          },
+          "to": {
+            "id": "x",
+            "title": "Task x",
+            "quadrant": "later",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        }
+      ],
+      "expect": [
+        {
+          "id": "x",
+          "title": "Task x",
+          "quadrant": "later",
+          "createdAt": "2026-12-01T09:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "mid",
+          "title": "Task mid",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T10:00:00.000Z",
+          "completedAt": null
+        },
+        {
+          "id": "late",
+          "title": "Task late",
+          "quadrant": "do",
+          "createdAt": "2026-12-01T11:00:00.000Z",
+          "completedAt": null
+        }
+      ]
+    }
+  ],
+  "conflicts": [
+    {
+      "name": "none",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": []
+    },
+    {
+      "name": "mine first, named by the copy that still has a title",
+      "replica": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "w",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "w",
+                  "title": "Task w",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on b",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": null
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "y",
+                  "title": "Still there",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": [
+        {
+          "id": "x",
+          "title": "Edited on a",
+          "versions": [
+            {
+              "id": "x",
+              "title": "Edited on a",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            {
+              "id": "x",
+              "title": "Edited on b",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          ]
+        },
+        {
+          "id": "y",
+          "title": "Still there",
+          "versions": [
+            null,
+            {
+              "id": "y",
+              "title": "Still there",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "decode": [
+    {
+      "name": "a replica as encode writes it",
+      "input": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            },
+            {
+              "id": "y",
+              "versions": [
+                {
+                  "vv": {
+                    "b": 1
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "not an object",
+      "input": [
+        {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            },
+            {
+              "id": "y",
+              "versions": [
+                {
+                  "vv": {
+                    "b": 1
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "expect": {
+        "ok": false,
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "null",
+      "input": null,
+      "expect": {
+        "ok": false,
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "no format",
+      "input": {
+        "instance": "a",
+        "records": []
+      },
+      "expect": {
+        "ok": false,
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "a later format is refused as such",
+      "input": {
+        "format": 2,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "b": 1
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": false,
+        "error": "format"
+      }
+    },
+    {
+      "name": "no instance",
+      "input": {
+        "format": 1,
+        "records": []
+      },
+      "expect": {
+        "ok": false,
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "an instance id that is not one",
+      "input": {
+        "format": 1,
+        "instance": "a b,c:1",
+        "records": []
+      },
+      "expect": {
+        "ok": false,
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "records that are not a list",
+      "input": {
+        "format": 1,
+        "instance": "a",
+        "records": {}
+      },
+      "expect": {
+        "ok": false,
+        "error": "invalid"
+      }
+    },
+    {
+      "name": "rows that are not records are dropped",
+      "input": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          null,
+          3,
+          {
+            "id": 7,
+            "versions": []
+          },
+          {
+            "id": "x"
+          },
+          {
+            "id": "e",
+            "versions": []
+          },
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "versions that are not versions are dropped",
+      "input": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              null,
+              {
+                "vv": {
+                  "a": 1
+                }
+              },
+              {
+                "vv": [
+                  1
+                ],
+                "task": null
+              },
+              {
+                "vv": {},
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "other",
+                  "title": "Task other",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "nope",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 3
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 3
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "counts that are not counts are dropped, and the rest sorted",
+      "input": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "z": 2,
+                  "a": 1,
+                  "bad": 0,
+                  "neg": -1,
+                  "half": 1.5,
+                  "text": "3",
+                  "no good": 4
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 1,
+                    "z": 2
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "versions a record should not hold together are settled",
+      "input": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "a": 1,
+                  "b": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Edited on a",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              },
+              {
+                "vv": {
+                  "c": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "later",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2,
+                    "b": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Edited on a",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                },
+                {
+                  "vv": {
+                    "c": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "later",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "a record given twice is one record, and records come out sorted",
+      "input": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "y",
+                  "title": "Task y",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null
+                }
+              }
+            ]
+          },
+          {
+            "id": "y",
+            "versions": [
+              {
+                "vv": {
+                  "a": 2
+                },
+                "task": null
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            },
+            {
+              "id": "y",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 2
+                  },
+                  "task": null
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "only the fields of a task are kept",
+      "input": {
+        "format": 1,
+        "instance": "a",
+        "records": [
+          {
+            "id": "x",
+            "versions": [
+              {
+                "vv": {
+                  "a": 1
+                },
+                "task": {
+                  "id": "x",
+                  "title": "Task x",
+                  "quadrant": "do",
+                  "createdAt": "2026-12-01T09:00:00.000Z",
+                  "completedAt": null,
+                  "extra": true
+                },
+                "more": 1
+              }
+            ]
+          }
+        ]
+      },
+      "expect": {
+        "ok": true,
+        "replica": {
+          "format": 1,
+          "instance": "a",
+          "records": [
+            {
+              "id": "x",
+              "versions": [
+                {
+                  "vv": {
+                    "a": 1
+                  },
+                  "task": {
+                    "id": "x",
+                    "title": "Task x",
+                    "quadrant": "do",
+                    "createdAt": "2026-12-01T09:00:00.000Z",
+                    "completedAt": null
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "words": {
+    "noticeText": [
+      {
+        "args": [
+          1,
+          "device"
+        ],
+        "expect": "A task was changed on this device and on another while they were apart. Choose which to keep ›"
+      },
+      {
+        "args": [
+          2,
+          "device"
+        ],
+        "expect": "2 tasks were changed on this device and on another while they were apart. Choose which to keep ›"
+      },
+      {
+        "args": [
+          11,
+          "phone"
+        ],
+        "expect": "11 tasks were changed on this phone and on another while they were apart. Choose which to keep ›"
+      }
+    ],
+    "conflictWhat": [
+      {
+        "args": [
+          [
+            {
+              "id": "x",
+              "title": "Edited on a",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            {
+              "id": "x",
+              "title": "Edited on b",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          ],
+          "device"
+        ],
+        "expect": "Changed on this device, and changed on another before the two were next in touch. Nothing has been overwritten."
+      },
+      {
+        "args": [
+          [
+            {
+              "id": "x",
+              "title": "Edited on a",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            null
+          ],
+          "device"
+        ],
+        "expect": "Changed on this device, and deleted on another before the two were next in touch. Nothing has been overwritten."
+      },
+      {
+        "args": [
+          [
+            null,
+            {
+              "id": "x",
+              "title": "Edited on b",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            }
+          ],
+          "phone"
+        ],
+        "expect": "Deleted on this phone, and changed on another before the two were next in touch. Nothing has been overwritten."
+      },
+      {
+        "args": [
+          [
+            {
+              "id": "x",
+              "title": "Edited on a",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            {
+              "id": "x",
+              "title": "Edited on b",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            null
+          ],
+          "phone"
+        ],
+        "expect": "Changed on this phone, and changed on another before the two were next in touch. Nothing has been overwritten."
+      },
+      {
+        "args": [
+          [
+            {
+              "id": "x",
+              "title": "Edited on a",
+              "quadrant": "do",
+              "createdAt": "2026-12-01T09:00:00.000Z",
+              "completedAt": null
+            },
+            null,
+            null
+          ],
+          "device"
+        ],
+        "expect": "Changed on this device, and deleted on another before the two were next in touch. Nothing has been overwritten."
+      }
+    ],
+    "versionLabel": [
+      {
+        "args": [
+          0,
+          "device"
+        ],
+        "expect": "On this device"
+      },
+      {
+        "args": [
+          1,
+          "device"
+        ],
+        "expect": "On another"
+      },
+      {
+        "args": [
+          0,
+          "phone"
+        ],
+        "expect": "On this phone"
+      },
+      {
+        "args": [
+          2,
+          "phone"
+        ],
+        "expect": "On another"
+      }
+    ],
+    "versionTitle": [
+      {
+        "args": [
+          {
+            "id": "x",
+            "title": "Edited on a",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        ],
+        "expect": "Edited on a"
+      },
+      {
+        "args": [
+          null
+        ],
+        "expect": "Deleted"
+      }
+    ],
+    "versionDetail": [
+      {
+        "args": [
+          {
+            "id": "x",
+            "title": "Task x",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        ],
+        "expect": "Do · not done"
+      },
+      {
+        "args": [
+          {
+            "id": "d",
+            "title": "Call the bank",
+            "quadrant": "schedule",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": "2026-12-01T10:00:00.000Z"
+          }
+        ],
+        "expect": "Schedule · done"
+      },
+      {
+        "args": [
+          {
+            "id": "l",
+            "title": "Task l",
+            "quadrant": "later",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        ],
+        "expect": "Later · not done"
+      },
+      {
+        "args": [
+          {
+            "id": "g",
+            "title": "Task g",
+            "quadrant": "delegate",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        ],
+        "expect": "Delegate · not done"
+      },
+      {
+        "args": [
+          null
+        ],
+        "expect": ""
+      }
+    ],
+    "keepLabel": [
+      {
+        "args": [
+          {
+            "id": "x",
+            "title": "Edited on a",
+            "quadrant": "do",
+            "createdAt": "2026-12-01T09:00:00.000Z",
+            "completedAt": null
+          }
+        ],
+        "expect": "Keep this one"
+      },
+      {
+        "args": [
+          null
+        ],
+        "expect": "Keep it deleted"
+      }
+    ],
+    "whereText": [
+      {
+        "args": [
+          null,
+          "device"
+        ],
+        "expect": "Your tasks are kept only on this device."
+      },
+      {
+        "args": [
+          "pi.local:8688",
+          "device"
+        ],
+        "expect": "Your tasks are kept on this device and synced with pi.local:8688."
+      },
+      {
+        "args": [
+          null,
+          "phone"
+        ],
+        "expect": "Your tasks are kept only on this phone."
+      },
+      {
+        "args": [
+          "todo.example.com",
+          "phone"
+        ],
+        "expect": "Your tasks are kept on this phone and synced with todo.example.com."
+      }
+    ],
+    "offerText": [
+      {
+        "args": [
+          "device"
+        ],
+        "expect": "Keep this device and your others holding the same tasks, through a To Do Matrix server you host. Each keeps working by itself when it cannot reach the server, and catches up when it can."
+      },
+      {
+        "args": [
+          "phone"
+        ],
+        "expect": "Keep this phone and your others holding the same tasks, through a To Do Matrix server you host. Each keeps working by itself when it cannot reach the server, and catches up when it can."
+      }
+    ],
+    "statusText": [
+      {
+        "args": [
+          null,
+          true
+        ],
+        "expect": "Syncing…"
+      },
+      {
+        "args": [
+          null,
+          false
+        ],
+        "expect": "Not synced yet."
+      },
+      {
+        "args": [
+          0,
+          false
+        ],
+        "expect": "Synced just now."
+      },
+      {
+        "args": [
+          59999,
+          false
+        ],
+        "expect": "Synced just now."
+      },
+      {
+        "args": [
+          60000,
+          false
+        ],
+        "expect": "Synced 1 min ago."
+      },
+      {
+        "args": [
+          3599999,
+          false
+        ],
+        "expect": "Synced 59 min ago."
+      },
+      {
+        "args": [
+          3600000,
+          false
+        ],
+        "expect": "Synced 1 h ago."
+      },
+      {
+        "args": [
+          169200000,
+          false
+        ],
+        "expect": "Synced 47 h ago."
+      },
+      {
+        "args": [
+          172800000,
+          false
+        ],
+        "expect": "Synced 2 days ago."
+      },
+      {
+        "args": [
+          5000,
+          true
+        ],
+        "expect": "Syncing…"
+      }
+    ],
+    "failureWhy": [
+      {
+        "args": [
+          "unreachable",
+          "pi.local:8688"
+        ],
+        "expect": "pi.local:8688 cannot be reached."
+      },
+      {
+        "args": [
+          "unsupported",
+          "This server"
+        ],
+        "expect": "This server does not sync: it is not a To Do Matrix server, or is an older one."
+      },
+      {
+        "args": [
+          "format",
+          "pi.local:8688"
+        ],
+        "expect": "pi.local:8688 runs a different version of To Do Matrix and cannot sync with this one; update both."
+      },
+      {
+        "args": [
+          "refused",
+          "todo.example.com"
+        ],
+        "expect": "todo.example.com does not take sync from this address (its TODOMATRIX_SYNC_ORIGINS decides)."
+      },
+      {
+        "args": [
+          "failed",
+          "pi.local:8688"
+        ],
+        "expect": "pi.local:8688 could not sync just now."
+      }
+    ],
+    "failureText": [
+      {
+        "args": [
+          "unreachable",
+          "pi.local:8688",
+          "device"
+        ],
+        "expect": "pi.local:8688 cannot be reached. Your changes are kept on this device and sync when it works again."
+      },
+      {
+        "args": [
+          "unsupported",
+          "pi.local:8688",
+          "device"
+        ],
+        "expect": "pi.local:8688 does not sync: it is not a To Do Matrix server, or is an older one. Your changes are kept on this device and sync when it works again."
+      },
+      {
+        "args": [
+          "format",
+          "pi.local:8688",
+          "phone"
+        ],
+        "expect": "pi.local:8688 runs a different version of To Do Matrix and cannot sync with this one; update both. Your changes are kept on this phone and sync when it works again."
+      },
+      {
+        "args": [
+          "refused",
+          "todo.example.com",
+          "device"
+        ],
+        "expect": "todo.example.com does not take sync from this address (its TODOMATRIX_SYNC_ORIGINS decides). Your changes are kept on this device and sync when it works again."
+      },
+      {
+        "args": [
+          "failed",
+          "pi.local:8688",
+          "phone"
+        ],
+        "expect": "pi.local:8688 could not sync just now. Your changes are kept on this phone and sync when it works again."
+      }
+    ]
+  }
+}

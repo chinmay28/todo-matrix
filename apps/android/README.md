@@ -3,7 +3,8 @@
 The Android app (`apps/android`) runs To Do Matrix one of two ways, chosen on
 its first screen (SAND Vault's): **Connect to a server** — a self-hosted To
 Do Matrix in an origin-locked web view — or **Run on this phone** — a native
-Kotlin/Compose To Do Matrix with its tasks in a file on the phone. This page
+Kotlin/Compose To Do Matrix with its tasks in a file on the phone, synced
+with a server when that is turned on. This page
 is how it is put together and why. Using it is in the
 [guide](../../docs/android.md).
 
@@ -18,10 +19,13 @@ is how it is put together and why. Using it is in the
  │        ▼                                                                   │
  │     TaskBook ── files/tasks.json  (a backup file, rewritten atomically)     │
  │        │   └── CountsWidget (reads it; redrawn on every change)             │
+ │        └── SyncRunner ⇄ core/PhoneSync ── files/sync.json                   │
+ │               POST <server>/api/sync/exchange  (off until turned on)        │
  │                                                                            │
  │  Connect to a server ── ServerWeb: WebView locked to one origin             │
  │        todomatrix-bridge.js ⇄ PageBridge (export, share, About)            │
- │        page's own tasks: that origin's localStorage, on this phone          │
+ │        page's own tasks: that origin's localStorage, on this phone;         │
+ │        the page syncs them with its server itself (its own fetch)           │
  │                                                                            │
  │  intents: #add / ADD (shortcuts, widget) · SEND (share) · SWITCH (launcher) │
  └────────────────────────────────────────────────────────────────────────────┘
@@ -41,7 +45,8 @@ is how it is put together and why. Using it is in the
   screen: the badge *On this phone*, or the server's `host:port`.
 - **Switching is lossless and instant**: only the remembered mode changes.
   The phone's tasks file and the server's web storage are never moved,
-  merged or deleted by a switch. Switching to a server when none is set yet
+  merged or deleted by a switch. (They hold the same tasks only when both
+  sync with the same server, each as a device of its own.) Switching to a server when none is set yet
   opens the first screen with the server card chosen; Continue connects and
   remembers it, Back returns to the phone mode unchanged
   (`Screen.Setup.returnTo`). The server's `ServerWeb` is kept alive while the
@@ -57,7 +62,8 @@ urgent / Important / Not important* axis labels; the focus view per quadrant
 pinned at the bottom); the **+** sheet with *Important* / *Urgent* toggles,
 defaulting to Schedule, with the live "→ Schedule · decide when"; the task
 sheet (rename, *Move to* chips in the destination's colour, delete); and the
-⋯ sheet (backup, mode, About). The colours are `src/styles.css`'s tokens,
+⋯ sheet (backup, sync, mode, About); and, while a conflict waits, the notice
+above the matrix and the *Which one is right?* sheet. The colours are `src/styles.css`'s tokens,
 light and dark (`ui/Theme.kt`, mirrored in `res/values{,-night}/colors.xml`).
 
 **The logic is the web app's, ported into `:core` and held to it by tests:**
@@ -67,6 +73,9 @@ light and dark (`ui/Theme.kt`, mirrored in `res/values{,-night}/colors.xml`).
 | `src/types.ts` | `Quadrant` (ids, names, hints, the two answers) | `QuadrantTest` reads `src/types.ts` |
 | `src/store.ts` reducer, `openTasks`, `doneTasks`, `openCounts`, `load`/`save`, `isTask` | `Store`, `Task`, `State`, `Action` | `StoreTest` — `src/store.test.ts` case for case, plus more |
 | `src/backup.ts` | `Backup` (+ `Json`, `Iso`) | `BackupTest` — `src/backup.test.ts` case for case; golden files shared with the web suite |
+| `scripts/sync-core.mjs` (the merge) | `Sync` (`Version`, `Replica`, `Change`, `Conflict`) | `SyncCasesTest` runs `sync-cases.json`, which `src/sync/core.test.ts` writes from the web merge's own answers and fails on if it drifts |
+| `src/sync/words.ts` | `SyncWords`, `SyncFailure` | the `words` cases in the same file |
+| `src/sync/engine.ts` (what to send, what an answer changes) | `PhoneSync`, `SyncSettings` | `PhoneSyncTest`; `SyncCasesTest` reads its constants out of the web source |
 
 `core/Json` is a small strict JSON reader/writer with JavaScript's rules
 (insertion-ordered keys, `JSON.stringify`'s escaping and indentation,
@@ -81,6 +90,48 @@ rewritten whole after every change through `AtomicFile`, so a crash leaves
 the old or the new file. A file that does not read as a backup is renamed
 `tasks.unreadable-<time>.json` and never written over. Import merges by id
 and never deletes, as on the web.
+
+### Sync
+
+The phone mode is one more device of the web app's sync (README, *Syncing
+devices*): the same merge, the same one-request exchange with a
+`scripts/serve.mjs`, the same words on screen.
+
+- **`core/Sync`** is `scripts/sync-core.mjs` in Kotlin: per-task versions
+  under version vectors, deletions kept as markers, a version that has seen
+  everything another has replaces it, two that have not are kept side by
+  side (a conflict), and a pick is the merge of what it saw plus one more
+  change by this phone — so two devices that pick differently are asked
+  again rather than silently differing. It is pure, and held to the web
+  implementation by `core/src/test/resources/sync-cases.json`: inputs from
+  `src/sync/cases.ts`, expected answers computed by the web merge
+  (`UPDATE_SYNC_CASES=1 npm test` rewrites it; without that the web suite
+  fails if it is stale). Change the merge on one side and both suites fail.
+- **`core/PhoneSync`** is the two halves of an exchange around the request:
+  `outgoing()` counts whatever changed in the `TaskBook` (by comparing it to
+  the replica — every way of changing tasks is covered, import included) and
+  gives the body; `incoming()` folds the answer in and applies what it
+  changes through `Action.Sync`, compare-and-set, so an edit made while a
+  request was out is never written over. Tasks are written before the
+  replica, so a crash between them reads next time as a change that agrees
+  with the server, not a conflict.
+- **`SyncRunner`** (`:app`) is only the carrying: an `HttpURLConnection`
+  POST of JSON on one background thread, and a main-thread `Handler` for
+  *when* — on coming to the front, every 30 s while there, 1.5 s after a
+  change, on **Sync now**; one request at a time. A failure changes nothing
+  on the phone. A server that comes back is found by the timer, so the app
+  needs no network-state permission.
+- **Storage**: `files/sync.json` (the replica: this phone's instance id,
+  versions, deletion markers, waiting conflicts), written like the tasks
+  file and set aside as `sync.unreadable-<time>.json` if it does not read —
+  the phone then starts as a new device and its next sync merges.
+  `files/tasks.json` and the backup format are untouched (`BackupTest`'s
+  golden bytes still hold), and an exported backup carries none of it.
+  Whether sync is on, the address and the last time are in the app's
+  preferences (`SyncSettingsStore`).
+- **Conflicts** show as on the web: `PhoneSync.conflicts` drives the notice
+  on the matrix and `ConflictSheet` (`ui/Sheets.kt`), whose every string is
+  `SyncWords`.
 
 ## Connect to a server
 
@@ -99,9 +150,14 @@ export, share and import work in a web view:
 | `todomatrixApp.about()` | `about` | opens `AboutActivity` |
 | `todomatrixApp.counts(c)` | `counts` | nothing: the widget is the phone mode's |
 
-**The server holds no tasks.** scripts/serve.mjs serves files; the page keeps
-its tasks in localStorage for its origin, which in this mode is this web
-view's, on this phone. That is said on the first screen and in the guide.
+**The page is a device of its own.** It keeps its tasks in localStorage for
+its origin, which in this mode is this web view's, on this phone, and syncs
+them with its server when that is turned on in its own menu — a `fetch` to
+its own origin, which nothing here intercepts (`NavigationPolicy` governs
+navigations only; the bridge does not touch `fetch`). It is not the phone
+mode's copy: the two are separate devices that hold the same tasks when both
+sync with the same server. That is said on the first screen and in the
+guide.
 
 ## Coming from an earlier version
 
@@ -131,9 +187,10 @@ the next launch tries again.
 
 ## Permissions
 
-`INTERNET`, for the server mode, and nothing else; CI fails the build if the
-APK asks for more. `usesCleartextTraffic` because a LAN server is usually
-plain http. The phone mode makes no request.
+`INTERNET`, for the server mode and the phone mode's sync, and nothing else;
+CI fails the build if the APK asks for more. `usesCleartextTraffic` because a
+LAN server is usually plain http. The phone mode makes no request unless
+sync is turned on, and then only to the server named for it.
 
 ## Version
 
@@ -168,10 +225,13 @@ apps/android/
 ├── core/   plain Kotlin, JVM-tested, no Android:
 │           Quadrant, Store (Task, State, Action), Backup (Iso, Ids), Json,
 │           TaskBook (+ TaskFile), Modes (AppMode, ModeState, Screen),
+│           Sync (Version, Replica, Change, Conflict), PhoneSync
+│           (SyncSettings), SyncWords (SyncFailure),
 │           ServerOrigin, Legacy, Launch (Launches, ShareText), Counts,
 │           NavigationPolicy, Bridge, Transfers, FileNames, AcceptTypes, DevFlash
 └── app/    the Android shell around it:
-            MainActivity, TodoMatrixApp (TaskFileStore, ModeStore),
+            MainActivity, TodoMatrixApp (TaskFileStore, ModeStore,
+            SyncSettingsStore), SyncRunner,
             ui/ (Theme, Parts, PhoneApp, Sheets, SetupScreen, ServerScreen,
             DevMark), ServerWeb, PageBridge + assets/todomatrix-bridge.js,
             LegacyReader, CountsWidget, Shortcuts, Downloads, Sharing,
@@ -180,6 +240,7 @@ apps/android/
 
 ## Not in the phone app yet
 
-Nothing of the web app's: every screen and action is ported. Neither mode
-syncs between devices — a backup file moves tasks, both ways — and Android's
-own backup does not copy them (`allowBackup="false"`).
+Nothing of the web app's: every screen and action is ported, sync included.
+The phone syncs only while the app is open (no background work), and only
+through a server — two phones do not sync with each other directly. Android's
+own backup does not copy the tasks (`allowBackup="false"`).

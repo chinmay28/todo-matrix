@@ -11,27 +11,33 @@
 #   curl -fsSL https://raw.githubusercontent.com/chinmay28/todo-matrix/main/scripts/quickstart.sh | sudo bash -s -- --uninstall
 #
 # Uninstalling stops and removes the service and deletes the install prefix
-# (source, web root, serve.mjs). It keeps the service user, and Node if this
-# script installed it. Tasks are never touched — they were never on the server.
+# (source, web root, serve.mjs). It keeps the service user, Node if this
+# script installed it, and the data directory (the server's copy of the tasks
+# of devices that sync with it) — it prints the command that deletes each.
 #
-# The app is a static PWA — tasks live in each browser's localStorage, and the
-# server's only job is to hand out the built bundle. So unlike CountRoster's
-# installer there is no database, no backups, and nothing on the server that an
-# upgrade could lose: the deployable artifact is a directory of files, served
-# by scripts/serve.mjs (dependency-free node:http) under systemd.
+# The app is a PWA whose tasks live on each device — a browser's localStorage,
+# the Android app's file — and every device works without the server. The
+# server hands out the built bundle, and is where devices that have sync
+# turned on meet: scripts/serve.mjs (dependency-free node: built-ins, plus
+# sync-core.mjs beside it) keeps one JSON file, its own copy of their tasks,
+# in the data directory. That directory is outside the install prefix and is
+# never touched by an upgrade or a rollback; and should it be lost, the next
+# device to sync brings its tasks back. There is no database to migrate.
 #
 # It is deliberately *non-disruptive* — re-run it any time to upgrade in place:
 #
 #   * Idempotent. Re-running only swaps in newer code.
 #   * The new bundle is built while the old one keeps serving; if the build
 #     fails, the running service is left untouched.
-#   * The live web root is swapped only after a successful build, and the
-#     previous one is kept — if the new version fails its health check, the
-#     script ROLLS BACK to the previous web root and restarts.
+#   * The live web root and server are swapped only after a successful
+#     build, and the previous ones are kept — if the new version fails its
+#     health check, the script ROLLS BACK to them and restarts.
+#   * The data directory is created once and only ever written by the
+#     service: no step here moves, replaces or deletes what is in it.
 #
 # Node is needed at BUILD time (Vite) and at RUN time (serve.mjs), but the
-# serving path uses only node:http from the standard library — no npm packages
-# are installed on it.
+# serving path uses only Node's standard library — no npm packages are
+# installed on it.
 #
 # Configure via environment variables (all optional):
 #
@@ -39,6 +45,11 @@
 #   TODOMATRIX_REF     branch/tag/commit    (default: main)
 #   TODOMATRIX_USER    service system user  (default: todomatrix)
 #   TODOMATRIX_PREFIX  install prefix       (default: /opt/todo-matrix; source → $PREFIX/src, web root → $PREFIX/www)
+#   TODOMATRIX_DATA_DIR  where the server keeps its copy of synced tasks, as sync.json
+#                        (default: /var/lib/todo-matrix; must be outside the prefix)
+#   TODOMATRIX_SYNC_ORIGINS  other web origins whose pages may sync with this server,
+#                        comma-separated, or * (default: none — only this server's own page,
+#                        and the Android app, which is not a page)
 #   PORT               port to listen on    (default: 8688)
 #   HOST               bind address         (default: 0.0.0.0)
 #   INSTALL_NODE       auto | never         install Node 22 if missing/old (default: auto)
@@ -83,6 +94,8 @@ TODOMATRIX_REPO="${TODOMATRIX_REPO:-https://github.com/chinmay28/todo-matrix.git
 TODOMATRIX_REF="${TODOMATRIX_REF:-main}"
 SVC_USER="${TODOMATRIX_USER:-todomatrix}"
 PREFIX="${TODOMATRIX_PREFIX:-/opt/todo-matrix}"
+DATA_DIR="${TODOMATRIX_DATA_DIR:-/var/lib/todo-matrix}"
+SYNC_ORIGINS="${TODOMATRIX_SYNC_ORIGINS:-}"
 PORT="${PORT:-8688}"
 HOST="${HOST:-0.0.0.0}"
 INSTALL_NODE="${INSTALL_NODE:-auto}"
@@ -92,9 +105,11 @@ WEB_ROOT="$PREFIX/www"
 SERVICE_NAME="todo-matrix"
 UNIT_PATH="/etc/systemd/system/${SERVICE_NAME}.service"
 
-# Uninstall undoes exactly what an install writes: the unit and the prefix
-# (source, web root and its .prev/.new, the pinned serve.mjs — the service
-# user's home is the prefix too). It resolves the same TODOMATRIX_* overrides
+# Uninstall undoes what an install writes except what is not its to delete:
+# the unit and the prefix go (source, web root and its .prev/.new, the pinned
+# serve.mjs and sync-core.mjs — the service user's home is the prefix too);
+# the data directory stays, like the service user, with the command that
+# removes it. It resolves the same TODOMATRIX_* overrides
 # as the install, and runs before the checkout detection below, so a checkout
 # the user cloned themselves is never deleted, only the one this script made.
 # Every step tolerates its target being gone, so a second run is a no-op.
@@ -109,8 +124,12 @@ if [ "$UNINSTALL" = 1 ]; then
   systemctl reset-failed "${SERVICE_NAME}.service" >/dev/null 2>&1 || true
   rm -rf "$PREFIX"
   echo
-  log "Removed. The server held no data — tasks live in each browser's"
-  log "localStorage and are untouched. Node (if this script installed it) stays."
+  log "Removed. Every device still has its own tasks — they live in each browser"
+  log "and in the Android app. Node (if this script installed it) stays."
+  if [ -d "$DATA_DIR" ]; then
+    log "The server's copy of synced tasks was kept in $DATA_DIR"
+    log "(a reinstall picks it up). Delete it with: sudo rm -rf $DATA_DIR"
+  fi
   if id -u "$SVC_USER" >/dev/null 2>&1; then
     log "Delete the service user with: sudo userdel $SVC_USER"
   fi
@@ -129,9 +148,20 @@ if git -C "$SELF_DIR" rev-parse --show-toplevel >/dev/null 2>&1; then
   fi
 fi
 
+# The data must outlive everything this script swaps or removes.
+case "$DATA_DIR" in
+  /*) ;;
+  *) die "TODOMATRIX_DATA_DIR must be an absolute path (got '$DATA_DIR')." ;;
+esac
+case "${DATA_DIR%/}/" in
+  "${PREFIX%/}/"*) die "TODOMATRIX_DATA_DIR ($DATA_DIR) must be outside the install prefix ($PREFIX): upgrades swap it and --uninstall deletes it." ;;
+esac
+DATA_FILE="${DATA_DIR%/}/sync.json"
+
 log "To Do Matrix quick start"
 printf '  %-10s %s\n' "source"  "$SRC_DIR"
 printf '  %-10s %s\n' "webroot" "$WEB_ROOT"
+printf '  %-10s %s\n' "data"    "$DATA_FILE"
 printf '  %-10s %s\n' "service" "${SERVICE_NAME}.service (user: $SVC_USER)"
 printf '  %-10s %s\n' "listen"  "http://$HOST:$PORT"
 
@@ -257,15 +287,29 @@ cp -r "$SRC_DIR/dist" "$WEB_ROOT.new"
 rm -rf "$WEB_ROOT.prev"
 [ -d "$WEB_ROOT" ] && mv "$WEB_ROOT" "$WEB_ROOT.prev"
 mv "$WEB_ROOT.new" "$WEB_ROOT"
-# serve.mjs is part of the serving path — pin the built tree's copy beside the
-# web root so a later source checkout can't change what's running.
-cp "$SRC_DIR/scripts/serve.mjs" "$PREFIX/serve.mjs"
-chown -R "$SVC_USER" "$WEB_ROOT" "$PREFIX/serve.mjs" 2>/dev/null || true
+# serve.mjs and the merge it shares with the PWA (sync-core.mjs) are the
+# serving path — pin the built tree's copies beside the web root so a later
+# source checkout can't change what's running, and keep the previous pair for
+# the same rollback as the web root.
+for f in serve.mjs sync-core.mjs; do
+  rm -f "$PREFIX/$f.prev"
+  [ -f "$PREFIX/$f" ] && mv "$PREFIX/$f" "$PREFIX/$f.prev"
+  cp "$SRC_DIR/scripts/$f" "$PREFIX/$f"
+done
+chown -R "$SVC_USER" "$WEB_ROOT" "$PREFIX/serve.mjs" "$PREFIX/sync-core.mjs" 2>/dev/null || true
 ok "web root swapped → $WEB_ROOT"
+
+# The one place the service may write: its copy of the tasks of devices that
+# sync with it. Created if missing, never emptied — an upgrade, a rollback and
+# an uninstall all leave what is in it alone.
+mkdir -p "$DATA_DIR"
+chown "$SVC_USER" "$DATA_DIR"
+chmod 750 "$DATA_DIR"
+ok "data directory $DATA_DIR"
 
 cat > "$UNIT_PATH" <<UNIT
 [Unit]
-Description=To Do Matrix — Eisenhower-matrix todo PWA (static server)
+Description=To Do Matrix — Eisenhower-matrix todo PWA (server)
 Documentation=https://github.com/chinmay28/todo-matrix
 After=network-online.target
 Wants=network-online.target
@@ -275,16 +319,18 @@ Type=simple
 User=$SVC_USER
 Group=$SVC_USER
 WorkingDirectory=$PREFIX
-ExecStart=$NODE_BIN $PREFIX/serve.mjs --dir $WEB_ROOT --port $PORT --host $HOST
+Environment="TODOMATRIX_SYNC_ORIGINS=$SYNC_ORIGINS"
+ExecStart=$NODE_BIN $PREFIX/serve.mjs --dir $WEB_ROOT --port $PORT --host $HOST --data $DATA_FILE
 Restart=on-failure
 RestartSec=3
 
-# Hardening — the server only ever reads, so the whole filesystem stays
-# read-only to it (no ReadWritePaths at all).
+# Hardening — the whole filesystem is read-only to the server except the one
+# directory it keeps its copy of synced tasks in.
 NoNewPrivileges=true
 ProtectSystem=strict
 ProtectHome=true
 PrivateTmp=true
+ReadWritePaths=$DATA_DIR
 
 [Install]
 WantedBy=multi-user.target
@@ -295,7 +341,7 @@ systemctl restart "${SERVICE_NAME}.service"
 ok "service enabled and (re)started"
 
 # ---------------------------------------------------------------------------
-# 6. Health check (with rollback to the previous web root)
+# 6. Health check (with rollback to the previous web root and server)
 # ---------------------------------------------------------------------------
 step "[6/6] Health check"
 health_url="http://127.0.0.1:$PORT/healthz"
@@ -310,10 +356,15 @@ check_health() {
 if check_health; then
   ok "healthy ($health_url)"
 elif [ -d "$WEB_ROOT.prev" ]; then
-  warn "$VERSION failed its health check — rolling back to the previous web root…"
+  warn "$VERSION failed its health check — rolling back to the previous web root and server…"
   systemctl stop "${SERVICE_NAME}.service" 2>/dev/null || true
   rm -rf "$WEB_ROOT"
   mv "$WEB_ROOT.prev" "$WEB_ROOT"
+  # The server that served that web root. (One from before syncing has no
+  # sync-core.mjs and ignores --data; the data directory is left as it is.)
+  for f in serve.mjs sync-core.mjs; do
+    [ -f "$PREFIX/$f.prev" ] && mv -f "$PREFIX/$f.prev" "$PREFIX/$f"
+  done
   systemctl start "${SERVICE_NAME}.service"
   if check_health; then
     die "Upgrade to $VERSION failed its health check — rolled back to the previous version. Check: journalctl -u ${SERVICE_NAME} -n 80"
@@ -321,6 +372,14 @@ elif [ -d "$WEB_ROOT.prev" ]; then
   die "Upgrade AND rollback both failed health checks. Inspect: journalctl -u ${SERVICE_NAME} -n 80"
 else
   die "Service is not healthy. Inspect logs: journalctl -u ${SERVICE_NAME} -n 80 --no-pager"
+fi
+
+# Syncing is checked apart from health: a server that serves the app but
+# cannot sync (a data file it cannot use) is still worth keeping up.
+if curl -fsS "http://127.0.0.1:$PORT/api/sync" >/dev/null 2>&1; then
+  ok "sync ready (data in $DATA_FILE)"
+else
+  warn "the app is served, but this server is not syncing — check: journalctl -u ${SERVICE_NAME} -n 40"
 fi
 
 # ---------------------------------------------------------------------------
@@ -334,6 +393,7 @@ ${C_GREEN}To Do Matrix $VERSION installed and running.${C_OFF}
 
   Open it:     http://$lan_ip:$PORT      (http://localhost:$PORT on this machine)
   Web root:    $WEB_ROOT
+  Sync data:   $DATA_FILE
   Source:      $SRC_DIR (built here)
   Upgrade:     re-run this script — it rebuilds, swaps, and self-heals.
 
@@ -342,8 +402,10 @@ ${C_GREEN}To Do Matrix $VERSION installed and running.${C_OFF}
     systemctl restart ${SERVICE_NAME}
     journalctl -u ${SERVICE_NAME} -f
 ${C_DIM}
-  Tasks live in each browser's localStorage — the server holds no data, so
-  upgrades can never lose them (clearing site data in the browser can).
+  Tasks live on each device (a browser's storage, the Android app) and every
+  device works without this server. A device with sync turned on (⋯ → Sync)
+  also keeps them in step with the others through this server, whose own copy
+  is the file above — outside the web root, untouched by upgrades.
   Installing as an app and offline use need HTTPS (the service worker requires
   a secure context): front this with Tailscale Serve or a reverse proxy
   (Caddy/nginx) rather than exposing plain HTTP beyond localhost.${C_OFF}

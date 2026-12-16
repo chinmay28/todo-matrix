@@ -14,8 +14,9 @@
 # main is skipped.
 #
 # Assets (their names are the contract with anything that downloads them):
-#   todo-matrix-<version>.tar.gz   the built PWA (www/) and the static server
-#                                  (serve.mjs), exactly what scripts/
+#   todo-matrix-<version>.tar.gz   the built PWA (www/) and the server
+#                                  (serve.mjs and the sync-core.mjs it
+#                                  imports), exactly what scripts/
 #                                  quickstart.sh installs under its prefix
 #   todo-matrix.apk                the Android app, under a name that never
 #                                  changes: .../releases/latest/download/todo-matrix.apk
@@ -95,8 +96,8 @@ jobs:
         if: steps.notes.outputs.release == 'true'
         run: npm ci && npm test
 
-      # The self-host deliverable: the same dist/ and serve.mjs the installer
-      # puts in $PREFIX/www and $PREFIX/serve.mjs.
+      # The self-host deliverable: the same dist/, serve.mjs and sync-core.mjs
+      # the installer puts in $PREFIX/www and beside it.
       - name: Build the web app
         if: steps.notes.outputs.release == 'true'
         run: |
@@ -105,7 +106,7 @@ jobs:
           stage="todo-matrix-${VERSION}"
           mkdir -p "release/${stage}" out
           cp -r dist "release/${stage}/www"
-          cp scripts/serve.mjs LICENSE "release/${stage}/"
+          cp scripts/serve.mjs scripts/sync-core.mjs LICENSE "release/${stage}/"
           tar -C release -czf "out/${stage}.tar.gz" "${stage}"
 
       # The release key, so every release installs over the last one. Without

@@ -4,3 +4,6 @@ dev-dist/
 *.local
 .DS_Store
 dist-android/
+# scripts/serve.mjs's default data file, when run from the checkout
+todo-matrix-sync.json
+todo-matrix-sync.unreadable-*.json

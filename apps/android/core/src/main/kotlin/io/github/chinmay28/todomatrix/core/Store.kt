@@ -59,6 +59,13 @@ sealed class Action {
 
     /** Merge tasks from a backup: same id → the backup's copy, new id → added. */
     data class Import(val tasks: List<Task>) : Action()
+
+    /**
+     * What a sync brought ([PhoneSync]): each change applies only where the
+     * task is still as the sync saw it, so an edit made in the meantime is
+     * never written over.
+     */
+    data class Sync(val changes: List<Change>) : Action()
 }
 
 /**
@@ -93,6 +100,7 @@ object Store {
             val known = state.tasks.mapTo(HashSet()) { it.id }
             State(state.tasks.map { incoming[it.id] ?: it } + incoming.values.filter { it.id !in known })
         }
+        is Action.Sync -> if (action.changes.isEmpty()) state else State(io.github.chinmay28.todomatrix.core.Sync.applyChanges(state.tasks, action.changes))
     }
 
     private fun map(state: State, id: String, fn: (Task) -> Task) = State(state.tasks.map { if (it.id == id) fn(it) else it })

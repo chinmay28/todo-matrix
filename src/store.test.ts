@@ -3,6 +3,7 @@ import {
   doneTasks,
   emptyState,
   load,
+  parse,
   openCounts,
   openTasks,
   reduce,
@@ -150,5 +151,39 @@ describe('import and counts', () => {
     s = reduce(s, { type: 'toggle', id: 'b', at: T1 });
     expect(openCounts(s)).toEqual({ do: 1, schedule: 0, delegate: 0, later: 1 });
     expect(openCounts(emptyState)).toEqual({ do: 0, schedule: 0, delegate: 0, later: 0 });
+  });
+});
+
+describe('reduce: what a sync brings, and what another tab saved', () => {
+  const x = { id: 'x', title: 'x', quadrant: 'do' as const, createdAt: T0, completedAt: null };
+
+  it('sync applies each change only where the task is still as the sync saw it', () => {
+    const s = withTasks({ id: 'x', title: 'x' }, { id: 'y', title: 'y' });
+    const out = reduce(s, {
+      type: 'sync',
+      changes: [
+        { id: 'x', from: x, to: { ...x, title: 'from elsewhere' } },
+        // y was renamed here since: the incoming change is not applied.
+        { id: 'y', from: { ...x, id: 'y', title: 'older' }, to: null },
+        { id: 'z', from: null, to: { ...x, id: 'z', title: 'new', createdAt: T1 } },
+      ],
+    });
+    expect(out.tasks.map((t) => t.title)).toEqual(['from elsewhere', 'y', 'new']);
+  });
+
+  it('sync with nothing to do is the same state', () => {
+    const s = withTasks({ id: 'x', title: 'x' });
+    expect(reduce(s, { type: 'sync', changes: [] })).toBe(s);
+  });
+
+  it('replace takes the list as given', () => {
+    const s = withTasks({ id: 'x', title: 'x' });
+    expect(reduce(s, { type: 'replace', tasks: [] })).toEqual(emptyState);
+  });
+
+  it('parse reads a stored value as load does', () => {
+    expect(parse(JSON.stringify({ tasks: [x, { id: 1 }] }))).toEqual({ tasks: [x] });
+    expect(parse(null)).toEqual(emptyState);
+    expect(parse('{ nope')).toEqual(emptyState);
   });
 });

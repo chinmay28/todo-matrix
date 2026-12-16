@@ -29,8 +29,9 @@ import org.json.JSONObject
  * to its [origin] ([NavigationPolicy]: anything else goes to the phone).
  *
  * The page is the web app as the server serves it, and keeps its tasks in
- * this web view's localStorage for that origin — on this phone; the server
- * only serves files. The app adds what a web view lacks: the page bridge
+ * this web view's localStorage for that origin — on this phone — syncing them
+ * with the server when that is turned on in the page's menu (its own fetch to
+ * its own origin; nothing here is in the way of it). The app adds what a web view lacks: the page bridge
  * (the backup's export and share), a file picker for its import, and the
  * #add hash for launcher shortcuts and shared text.
  */

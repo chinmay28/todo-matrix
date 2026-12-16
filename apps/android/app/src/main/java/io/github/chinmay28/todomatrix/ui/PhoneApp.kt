@@ -53,11 +53,13 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import io.github.chinmay28.todomatrix.R
+import io.github.chinmay28.todomatrix.SyncRunner
 import io.github.chinmay28.todomatrix.core.Action
 import io.github.chinmay28.todomatrix.core.Launch
 import io.github.chinmay28.todomatrix.core.Quadrant
 import io.github.chinmay28.todomatrix.core.State
 import io.github.chinmay28.todomatrix.core.Store
+import io.github.chinmay28.todomatrix.core.SyncWords
 import io.github.chinmay28.todomatrix.core.Task
 import io.github.chinmay28.todomatrix.core.TaskBook
 
@@ -92,10 +94,19 @@ private const val PREVIEW_COUNT = 3
 /**
  * The phone mode: the web app's screens (src/app.tsx), natively — the
  * matrix, a quadrant's focus view, and the add / task / menu sheets — over
- * [book], the tasks on this phone.
+ * [book], the tasks on this phone. [sync] is their sync with a server, off
+ * until turned on in the menu; [serverAddress] is the server mode's, offered
+ * there as the one to sync with.
  */
 @Composable
-fun PhoneApp(book: TaskBook, actions: PhoneActions, request: AddRequest?, onRequestTaken: () -> Unit) {
+fun PhoneApp(
+    book: TaskBook,
+    actions: PhoneActions,
+    sync: SyncRunner,
+    serverAddress: String,
+    request: AddRequest?,
+    onRequestTaken: () -> Unit,
+) {
     var state by remember { mutableStateOf(book.state) }
     DisposableEffect(book) {
         state = book.state
@@ -108,11 +119,14 @@ fun PhoneApp(book: TaskBook, actions: PhoneActions, request: AddRequest?, onRequ
     var addSeq by remember { mutableStateOf(0) }
     var menu by rememberSaveable { mutableStateOf(false) }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var choosing by rememberSaveable { mutableStateOf(false) }
+    val conflicts = sync.status.conflicts
 
     LaunchedEffect(request?.seq) {
         if (request != null) {
             selectedId = null
             menu = false
+            choosing = false
             adding = request.launch
             addSeq++
             onRequestTaken()
@@ -125,6 +139,8 @@ fun PhoneApp(book: TaskBook, actions: PhoneActions, request: AddRequest?, onRequ
                 MatrixScreen(
                     state = state,
                     actions = actions,
+                    conflicts = conflicts.size,
+                    onConflicts = { choosing = true },
                     onOpen = { nav.navigate("focus/${it.id}") { launchSingleTop = true } },
                     onAdd = {
                         adding = Launch(null, "")
@@ -153,7 +169,20 @@ fun PhoneApp(book: TaskBook, actions: PhoneActions, request: AddRequest?, onRequ
             )
         }
     }
-    if (menu) MenuSheet(state, actions, onClose = { menu = false })
+    if (menu) {
+        MenuSheet(
+            state,
+            actions,
+            sync,
+            serverAddress,
+            onConflicts = {
+                menu = false
+                choosing = true
+            },
+            onClose = { menu = false },
+        )
+    }
+    if (choosing) ConflictSheet(conflicts, onKeep = sync::keep, onClose = { choosing = false })
     // Keep the sheet in step with the live task (closed if it was deleted).
     selectedId?.let { id ->
         val task = state.tasks.firstOrNull { it.id == id }
@@ -169,7 +198,15 @@ fun PhoneApp(book: TaskBook, actions: PhoneActions, request: AddRequest?, onRequ
 // Matrix overview: the whole system on one phone screen.
 
 @Composable
-private fun MatrixScreen(state: State, actions: PhoneActions, onOpen: (Quadrant) -> Unit, onAdd: () -> Unit, onMenu: () -> Unit) {
+private fun MatrixScreen(
+    state: State,
+    actions: PhoneActions,
+    conflicts: Int,
+    onConflicts: () -> Unit,
+    onOpen: (Quadrant) -> Unit,
+    onAdd: () -> Unit,
+    onMenu: () -> Unit,
+) {
     val c = Tm.colors
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().padding(horizontal = 12.dp)) {
@@ -193,6 +230,7 @@ private fun MatrixScreen(state: State, actions: PhoneActions, onOpen: (Quadrant)
                 Box(Modifier.padding(start = 4.dp).width(1.dp).height(36.dp).background(c.border))
                 DevMark(onClick = actions::devFlash, modifier = Modifier.padding(start = 6.dp))
             }
+            if (conflicts > 0) SyncNotice(conflicts, onConflicts)
             Matrix(state, onOpen, Modifier.weight(1f))
         }
         // .fab
@@ -210,6 +248,31 @@ private fun MatrixScreen(state: State, actions: PhoneActions, onOpen: (Quadrant)
             Text("+", color = c.bg, fontSize = 29.sp)
         }
     }
+}
+
+/**
+ * `.syncnotice`: above the matrix while a task changed here and on another
+ * device waits for a pick — asked of whoever opens the app next, not of
+ * whoever looks in the menu.
+ */
+@Composable
+private fun SyncNotice(count: Int, onOpen: () -> Unit) {
+    val c = Tm.colors
+    val shape = RoundedCornerShape(Radius)
+    Text(
+        SyncWords.noticeText(count),
+        color = c.text,
+        fontSize = 14.sp,
+        fontWeight = FontWeight.SemiBold,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 10.dp)
+            .clip(shape)
+            .background(c.surface)
+            .border(1.5.dp, c.danger.copy(alpha = 0.55f), shape)
+            .clickable(role = Role.Button, onClick = onOpen)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+    )
 }
 
 /** `.app__header`: one row with a hairline under it. */
