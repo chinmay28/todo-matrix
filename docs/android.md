@@ -24,8 +24,11 @@ https://github.com/chinmay28/todo-matrix/releases/latest/download/todo-matrix.ap
 Open that address on the phone, download the APK, and open it. Android asks
 once to let your browser install apps; allow it. A newer release installs over
 the old one and keeps your tasks. It needs Android 10 or newer, and asks for
-one permission: network access, which *Connect to a server* uses, and *Run
-on this phone* only if you turn on sync.
+two permissions: network access, which *Connect to a server* uses, and *Run
+on this phone* only if you turn on sync; and, on Android 13 and newer,
+notifications — asked for only when you save a second server, so that it
+can tell you when it switches to another one because the one in use cannot
+be reached. Say no and it still tells you, inside the app.
 
 ### Updating from an earlier version
 
@@ -59,8 +62,9 @@ Switching moves nothing and deletes nothing: the phone keeps its tasks, the
 server's page keeps its own, and each is exactly as you left it when you
 come back. (The two show the same tasks only when both sync with the same
 server — see below.) If you switch to a server before giving one, the app asks for the
-address first; Back returns you to the phone unchanged. **⋯ → Change
-server…** (or **⋮ → Change server…**) points it at another one.
+address first; Back returns you to the phone unchanged. **⋯ → Servers…**
+(or **⋮ → Servers…**) lists your servers — see [Several
+servers](#several-servers-and-failover).
 
 ## Run on this phone
 
@@ -111,6 +115,16 @@ time it is reached. The menu says when it last synced, and why not if the
 last try failed. **Turn off sync** stops it and deletes nothing, on the phone
 or the server.
 
+**If its server cannot be reached** and you have other servers under
+**Servers…**, sync moves to the first of them that answers — after two
+tries in a row get no answer — and tells you (*Sync couldn't reach Home Pi
+— switched to NAS*, also in **Failover history**). The Sync section then
+says which server it is using. It stays there; turn sync off and on again
+to go back. With no network at all, nothing is announced: the phone works
+as before and catches up later. Your servers do not sync with each other,
+but nothing is lost by the move — the phone brings its tasks to the new
+server and takes that server's, and carries them back when it returns.
+
 **When the same task was changed in two places.** Changes to different tasks
 simply combine. If one task was changed on the phone and on another device
 while they were apart (or changed on one and deleted on the other), neither
@@ -140,9 +154,44 @@ in your laptop's browser, and not the phone mode's. With sync on — there, in
 the laptop's browser, and in *Run on this phone* if you like — they all hold
 the same tasks. Without it, a backup file moves tasks between any of them.
 
-If the server cannot be reached, the app says so, with **Retry**, **Change
-server…** and **Use this phone**. Only that one address is opened inside
-the app; other links open in your browser.
+If the page cannot be loaded, the app says so, with **Retry**, **Servers…**
+and **Use this phone**. Only the server in use is opened inside the app;
+other links open in your browser.
+
+### Several servers and failover
+
+**⋮ → Servers…** lists the servers you have given the app, in order. Add
+one with its address and, if you like, a name (*Home Pi*); **Edit**,
+**Remove**, **↑ / ↓** to reorder, and **Use** to open one now. The same
+address twice is refused. The server you are using cannot be removed while
+it is the only one — add another first, or **Use this phone**.
+
+While a server's page is open, the app checks every 15 seconds that it
+answers. If it does not, twice in a row (one lost packet moves nobody), the
+app opens the **first server in your list that answers**, at its start page,
+and says so: *Couldn't reach Home Pi — switched to NAS*, at the bottom of
+the screen, with **History**, and as a notification. It does not switch
+back by itself when the first one returns — you might be in the middle of
+something; tap **Use** on it when you want it. If none answers, the page
+stays, a line under the bar says *None of your servers can be reached*
+with **Retry**, and the app keeps trying them all; the first to answer is
+opened. With only one server nothing changes from before: the app says when
+the page cannot be loaded, and reloads it by itself once the server is back.
+
+**Failover history** (on the Servers screen, or **History** on the notice)
+lists the last 20 switches — when, from which server to which, and why
+(*timed out*, *connection refused*, *name not found*, *HTTP 503*, *not a To
+Do Matrix server*) — newest first, with **Clear**. Switching by hand is not
+listed. The app checks only while a server's page is on screen and the app
+is open; never in the background, never in *Run on this phone*.
+
+**Each server's page has its own tasks on this phone.** As above, the page
+keeps its tasks in this phone's storage for that address — so after a
+switch to another server you see that server's page with *its* copy. To
+have the same tasks on all of them, turn on sync in each page's **⋯ →
+Sync**. (To Do Matrix servers do not sync with each other; devices carry
+tasks between them, and a page can sync with a server other than its own if
+that server lists it in `TODOMATRIX_SYNC_ORIGINS`.)
 
 ## Adding from outside the app
 

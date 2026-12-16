@@ -90,8 +90,9 @@ jobs:
         run: ./gradlew --no-daemon :app:assembleRelease
 
       # The server mode's page bridge must be in it; the web bundle must not
-      # (the phone mode is native); and the one permission is INTERNET, for
-      # the server mode — anything more fails the build.
+      # (the phone mode is native); and the permissions are INTERNET, for the
+      # server mode and sync, and POST_NOTIFICATIONS, to announce a failover
+      # to another server — anything more fails the build.
       - name: Check the APK
         run: |
           apk=$(ls app/build/outputs/apk/release/*.apk)
@@ -100,10 +101,11 @@ jobs:
           if grep -q " assets/web/" <<<"$contents"; then echo "a web bundle is in $apk" >&2; exit 1; fi
           aapt=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -1)
           perms=$("$aapt" dump permissions "$apk" | grep -o "name='[^']*'" | sed "s/name='//; s/'//" | grep -v "DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION" | sort -u)
-          if [ "$perms" != "android.permission.INTERNET" ]; then
-            echo "$apk asks for: $perms (want only android.permission.INTERNET)" >&2; exit 1
+          want=$(printf '%s\n' android.permission.INTERNET android.permission.POST_NOTIFICATIONS | sort -u)
+          if [ "$perms" != "$want" ]; then
+            echo "$apk asks for: $perms (want only INTERNET and POST_NOTIFICATIONS)" >&2; exit 1
           fi
-          echo "bridge present, no web bundle, INTERNET only"
+          echo "bridge present, no web bundle, INTERNET and POST_NOTIFICATIONS only"
 
       - uses: actions/upload-artifact@v4
         with:

@@ -21,6 +21,7 @@ import io.github.chinmay28.todomatrix.core.AcceptTypes
 import io.github.chinmay28.todomatrix.core.Launch
 import io.github.chinmay28.todomatrix.core.Navigation
 import io.github.chinmay28.todomatrix.core.NavigationPolicy
+import io.github.chinmay28.todomatrix.core.Reasons
 import io.github.chinmay28.todomatrix.core.ServerOrigin
 import org.json.JSONObject
 
@@ -41,6 +42,8 @@ class ServerWeb(
     private val pickFiles: (Intent, ValueCallback<Array<Uri>>) -> Boolean,
     private val onState: (failed: String?) -> Unit,
     onOpenAbout: () -> Unit,
+    /** The page itself did not load (a network error, not an HTTP answer): failover's cue to probe at once. */
+    private val onLoadFailed: (reason: String) -> Unit = {},
 ) {
     val view: WebView = WebView(activity)
     private val bridge = PageBridge(activity, origin, onOpenAbout)
@@ -119,6 +122,7 @@ class ServerWeb(
                 if (!request.isForMainFrame) return
                 loaded = false
                 onState(error.description?.toString() ?: "error ${error.errorCode}")
+                onLoadFailed(Reasons.webViewError(error.errorCode))
             }
 
             @SuppressLint("WebViewClientOnReceivedSslError")
@@ -127,6 +131,7 @@ class ServerWeb(
                 handler.cancel()
                 loaded = false
                 onState("The server's certificate is not trusted by this phone.")
+                onLoadFailed(Reasons.CERTIFICATE)
             }
         }
 

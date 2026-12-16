@@ -1,8 +1,10 @@
 package io.github.chinmay28.todomatrix
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.webkit.ValueCallback
 import android.widget.Toast
@@ -13,19 +15,31 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import io.github.chinmay28.todomatrix.core.AppMode
 import io.github.chinmay28.todomatrix.core.Backup
+import io.github.chinmay28.todomatrix.core.FailoverEvent
 import io.github.chinmay28.todomatrix.core.Action
 import io.github.chinmay28.todomatrix.core.Launch
 import io.github.chinmay28.todomatrix.core.Launches
@@ -33,9 +47,13 @@ import io.github.chinmay28.todomatrix.core.Legacy
 import io.github.chinmay28.todomatrix.core.ModeState
 import io.github.chinmay28.todomatrix.core.Modes
 import io.github.chinmay28.todomatrix.core.Screen
+import io.github.chinmay28.todomatrix.core.ServerProbe
 import io.github.chinmay28.todomatrix.core.Switch
 import io.github.chinmay28.todomatrix.ui.AddRequest
 import io.github.chinmay28.todomatrix.ui.DevFlashOverlay
+import io.github.chinmay28.todomatrix.ui.HistoryScreen
+import io.github.chinmay28.todomatrix.ui.ServerListActions
+import io.github.chinmay28.todomatrix.ui.ServersScreen
 import io.github.chinmay28.todomatrix.ui.PhoneActions
 import io.github.chinmay28.todomatrix.ui.PhoneApp
 import io.github.chinmay28.todomatrix.ui.ServerScreen
@@ -63,6 +81,11 @@ import kotlin.concurrent.thread
  * Launcher shortcuts, shared text and the widget's cells arrive here as
  * intents ([Launches]) and open the add sheet in the mode they name, or the
  * one in use.
+ *
+ * "Connect to a server" is a list of servers ([ServersScreen]); while a
+ * server's page is on screen and the app in front, [ServerWatch] probes it
+ * and fails over to the next one that answers, announced through
+ * [Failovers] (the snackbar here, the notification, the journal).
  */
 class MainActivity : ComponentActivity() {
     private val app by lazy { TodoMatrixApp.of(this) }
@@ -77,6 +100,35 @@ class MainActivity : ComponentActivity() {
     private var seq = 0
 
     private var server: ServerWeb? = null
+    private var started = false
+    private var askNotify by mutableStateOf(false)
+
+    private val watch by lazy {
+        ServerWatch(
+            ServerProbe(userAgent = "TodoMatrixApp/" + BuildConfig.VERSION_NAME),
+            object : ServerWatch.Listener {
+                override fun switchTo(index: Int, event: FailoverEvent) {
+                    Modes.failover(modeState, index)?.let(::go)
+                    app.failovers.record(event)
+                }
+
+                override fun failBack(index: Int) {
+                    Modes.use(modeState, index)?.let(::go)
+                }
+
+                override fun noneReachable(event: FailoverEvent?) {
+                    event?.let(app.failovers::record)
+                }
+
+                override fun recovered() {
+                    server?.reload()
+                }
+            },
+        )
+    }
+
+    // Asked for when a second server is saved: failover is possible from then on.
+    private val notifyPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     /** A launch that arrived before there was a mode to show it in. */
     private var pending: Launch? = null
@@ -131,15 +183,20 @@ class MainActivity : ComponentActivity() {
     // front, whichever mode is showing.
     override fun onStart() {
         super.onStart()
+        started = true
         app.sync.start()
+        updateWatch()
     }
 
     override fun onStop() {
+        started = false
+        updateWatch()
         app.sync.stop()
         super.onStop()
     }
 
     override fun onDestroy() {
+        watch.stop()
         server?.destroy()
         server = null
         super.onDestroy()
@@ -176,11 +233,58 @@ class MainActivity : ComponentActivity() {
             if (current == null || current.origin != s.origin) {
                 current?.destroy()
                 serverFailed = null
-                server = ServerWeb(this, s.origin, ::pickFor, { serverFailed = it }, ::openAbout)
+                server = ServerWeb(this, s.origin, ::pickFor, { serverFailed = it }, ::openAbout, onLoadFailed = { watch.loadFailed(it) })
             }
+            watch.follow(modeState.servers)
         }
         screen = s
         if (s is Screen.Server) server?.open(null)
+        updateWatch()
+    }
+
+    /** Failover runs only while a server's page is on screen and the app is in front. */
+    private fun updateWatch() {
+        if (started && screen is Screen.Server) watch.start() else watch.stop()
+    }
+
+    private fun retryServer() {
+        server?.reload()
+        watch.retry()
+    }
+
+    /** A change made on the Servers screen: remembered at once; what shows changes only on Back or Use. */
+    private fun edited(s: ModeState) {
+        val before = modeState.servers.size
+        modeState = s
+        app.modes.save(s)
+        if (before < 2 && s.servers.size >= 2 && app.failovers.needsPermission()) askNotify = true
+    }
+
+    private val serverListActions = object : ServerListActions {
+        override fun add(address: String, name: String): String? =
+            modeState.servers.add(address, name).fold({ edited(Modes.edit(modeState, it)); null }, { it.message })
+
+        override fun edit(index: Int, address: String, name: String): String? =
+            modeState.servers.edit(index, address, name).fold({ edited(Modes.edit(modeState, it)); null }, { it.message })
+
+        override fun remove(index: Int): String? = Modes.remove(modeState, index).fold({ edited(it); null }, { it.message })
+
+        override fun move(index: Int, by: Int) = edited(Modes.edit(modeState, modeState.servers.move(index, by)))
+
+        override fun use(index: Int) {
+            Modes.use(modeState, index)?.let(::go)
+        }
+
+        override fun usePhone() = go(Modes.switchTo(modeState, AppMode.PHONE))
+
+        override fun history() = show(Screen.History(back = Screen.Servers))
+
+        override fun back() = show(Modes.back(modeState))
+    }
+
+    private fun openHistory() {
+        val from = screen ?: return
+        if (from !is Screen.History) show(Screen.History(back = from))
     }
 
     private fun switchMode() {
@@ -188,8 +292,9 @@ class MainActivity : ComponentActivity() {
         go(Modes.switchTo(modeState, mode.other))
     }
 
+    /** "Servers…": the list, from either mode. With none yet on the phone, the first screen asks for one, as before. */
     private fun changeServer() {
-        show(Screen.Setup(AppMode.SERVER, returnTo = modeState.mode))
+        show(if (modeState.servers.isEmpty() && modeState.mode != AppMode.SERVER) Screen.Setup(AppMode.SERVER, returnTo = modeState.mode) else Screen.Servers)
     }
 
     // -- launches -------------------------------------------------------------
@@ -372,14 +477,64 @@ class MainActivity : ComponentActivity() {
                             badge = Modes.badge(modeState, AppMode.SERVER),
                             switchLabel = Modes.switchLabel(modeState, AppMode.SERVER),
                             failed = serverFailed,
+                            // With one server there is nowhere to fail over to: as before, only a page that did not load says so.
+                            noneReachable = watch.noneReachable && modeState.servers.size >= 2,
+                            onRetry = ::retryServer,
                             onSwitch = ::switchMode,
                             onChangeServer = ::changeServer,
                             onAbout = ::openAbout,
                         )
                     }
+                    Screen.Servers -> ServersScreen(
+                        servers = modeState.servers,
+                        serverMode = modeState.mode == AppMode.SERVER,
+                        historyCount = app.failovers.journal.events.size,
+                        actions = serverListActions,
+                    )
+                    is Screen.History -> HistoryScreen(
+                        events = app.failovers.journal.events,
+                        onClear = app.failovers::clear,
+                        onBack = { show(if (s.back == Screen.Servers) Screen.Servers else Modes.back(modeState)) },
+                    )
                 }
+                FailoverNotice()
             }
             if (flash) DevFlashOverlay(onDone = { flash = false })
+            if (askNotify) {
+                AlertDialog(
+                    onDismissRequest = { askNotify = false },
+                    text = { Text(getString(R.string.notify_why)) },
+                    confirmButton = {
+                        TextButton(onClick = {
+                            askNotify = false
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) notifyPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        }) { Text(getString(R.string.notify_allow)) }
+                    },
+                    dismissButton = { TextButton(onClick = { askNotify = false }) { Text(getString(R.string.notify_not_now)) } },
+                )
+            }
+        }
+    }
+
+    /** The in-app notice of a failover: a snackbar on whatever is showing, with History. */
+    @androidx.compose.runtime.Composable
+    private fun androidx.compose.foundation.layout.BoxScope.FailoverNotice() {
+        val host = remember { SnackbarHostState() }
+        val notice = app.failovers.notice
+        LaunchedEffect(notice) {
+            val n = notice ?: return@LaunchedEffect
+            val r = host.showSnackbar(n.event.notice, actionLabel = getString(R.string.notice_history), withDismissAction = true, duration = SnackbarDuration.Long)
+            app.failovers.shown(n)
+            if (r == SnackbarResult.ActionPerformed) openHistory()
+        }
+        SnackbarHost(host, Modifier.align(Alignment.BottomCenter).padding(12.dp)) { data ->
+            Snackbar(
+                data,
+                containerColor = Tm.colors.text,
+                contentColor = Tm.colors.bg,
+                actionColor = Tm.colors.bg,
+                dismissActionContentColor = Tm.colors.bg,
+            )
         }
     }
 

@@ -42,7 +42,7 @@ class LegacyTest {
     @Test
     fun aChosenModeIsLeftAlone() {
         val book = TaskBook(TaskBookTest.MemoryFile())
-        val s = ModeState(AppMode.SERVER, "pi.local")
+        val s = ModeState(AppMode.SERVER, ServerList.migrate("pi.local"))
         assertEquals(s.copy(legacyDone = true), Legacy.apply(s, Legacy.decode(js(mapOf("raw" to blob))), book).state)
     }
 

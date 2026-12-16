@@ -51,7 +51,9 @@ and Jetpack Compose, the same screens and the same rules as the web app,
 ported into `apps/android/core` and held to `src/store.ts` / `src/backup.ts`
 by their own tests) with the tasks on the phone, and no network at all unless
 you turn on [sync](#syncing-devices) with a server you host;
-**Connect to a server** opens a self-hosted install in the app. One tap
+**Connect to a server** opens a self-hosted install in the app — one of a
+list of servers, failing over to the next that answers when the one in use
+cannot be reached, and saying so. One tap
 switches between the two, losing nothing. Both have launcher shortcuts per
 quadrant and a share target; the phone has a home-screen widget; backups
 are the same file as the web app's. Install

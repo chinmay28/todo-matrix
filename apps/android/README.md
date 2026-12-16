@@ -22,7 +22,8 @@ is how it is put together and why. Using it is in the
  │        └── SyncRunner ⇄ core/PhoneSync ── files/sync.json                   │
  │               POST <server>/api/sync/exchange  (off until turned on)        │
  │                                                                            │
- │  Connect to a server ── ServerWeb: WebView locked to one origin             │
+ │  Connect to a server ── ServerWeb: WebView locked to the server in use      │
+ │        core/ServerList (ordered) · ServerWatch ⇄ core/Failover + ServerProbe│
  │        todomatrix-bridge.js ⇄ PageBridge (export, share, About)            │
  │        page's own tasks: that origin's localStorage, on this phone;         │
  │        the page syncs them with its server itself (its own fetch)           │
@@ -36,8 +37,9 @@ is how it is put together and why. Using it is in the
 `core/Modes.kt` holds every decision about them, with `ModesTest`:
 
 - **What a launch shows**: the first screen until it is answered, then the
-  chosen mode directly. The choice and the server's address are kept in the
-  app's preferences (`ModeStore`).
+  chosen mode directly. The choice and the servers (`core/ServerList`: the
+  ordered list and which one is in use) are kept in the app's preferences
+  (`ModeStore`).
 - **The switch is one tap from both modes' main screen** — the phone mode's
   mode badge in the header (and ⋯ → *Use the server*), the server mode's bar
   (*Use this phone*, and ⋮) — plus the launcher's dynamic shortcut *Switch to
@@ -50,7 +52,9 @@ is how it is put together and why. Using it is in the
   opens the first screen with the server card chosen; Continue connects and
   remembers it, Back returns to the phone mode unchanged
   (`Screen.Setup.returnTo`). The server's `ServerWeb` is kept alive while the
-  phone mode shows, so switching back does not even reload it.
+  phone mode shows, so switching back does not even reload it. "The
+  remembered server address" is the remembered list and which entry is in
+  use: a switch changes neither.
 
 ## Run on this phone: the native app
 
@@ -121,14 +125,27 @@ devices*): the same merge, the same one-request exchange with a
   change, on **Sync now**; one request at a time. A failure changes nothing
   on the phone. A server that comes back is found by the timer, so the app
   needs no network-state permission.
+- **Failover**: every exchange is also a probe of its server, fed to
+  `core/Failover` (the server mode's policy, below). Two in a row with no
+  answer or a 5xx declare it unreachable, and sync moves to the first of the
+  servers of *Connect to a server* — in their order, after its own
+  (`SyncSettings.candidates`) — that answers a probe; it stays there (no
+  fail-back; turning sync on again starts over on its own server), and the
+  move is announced and journalled like the server mode's, marked *Sync*.
+  An answer that only that server's settings can change (404, 403, 409) is
+  shown, not routed around. When *no* server answers nothing is announced:
+  the phone mode is meant to work with no network at all, and the Sync
+  section already says the server cannot be reached. To Do Matrix servers
+  do not sync with each other, but the merge works between any two
+  instances, so a phone that moved simply carries tasks between them.
 - **Storage**: `files/sync.json` (the replica: this phone's instance id,
   versions, deletion markers, waiting conflicts), written like the tasks
   file and set aside as `sync.unreadable-<time>.json` if it does not read —
   the phone then starts as a new device and its next sync merges.
   `files/tasks.json` and the backup format are untouched (`BackupTest`'s
   golden bytes still hold), and an exported backup carries none of it.
-  Whether sync is on, the address and the last time are in the app's
-  preferences (`SyncSettingsStore`).
+  Whether sync is on, the address, the server it moved to (if it did) and
+  the last time are in the app's preferences (`SyncSettingsStore`).
 - **Conflicts** show as on the web: `PhoneSync.conflicts` drives the notice
   on the matrix and `ConflictSheet` (`ui/Sheets.kt`), whose every string is
   `SyncWords`.
@@ -159,6 +176,72 @@ mode's copy: the two are separate devices that hold the same tasks when both
 sync with the same server. That is said on the first screen and in the
 guide.
 
+### Several servers, and failover
+
+*Connect to a server* holds an ordered list of servers (`core/ServerList`:
+an address — read by `ServerOrigin.parse`, so the same address typed two ways
+is one server, and a repeat is refused — and an optional name), edited on the
+**Servers** screen (`ui/ServersScreen.kt`, reached from ⋮ / ⋯ → *Servers…*):
+add, edit, remove, move up and down, and **Use** one now. The order is the
+order failover tries them; one is *in use*, and the web view's origin lock
+(`NavigationPolicy`, `PageBridge`) is that one's — using another builds a
+new `ServerWeb` for it. The last server cannot be removed while the server
+mode is in use (the way out is *Use this phone*). A phone updated from a
+version with one address finds it as the only entry (`ServerList.migrate`);
+the address in use is still written where that version kept it.
+
+While a server's page is on screen and the app is in front — never in the
+background, never in the phone mode — `ServerWatch` (`:app`, a main-thread
+`Handler`) runs `core/Failover`, a pure state machine with `FailoverTest`
+holding every rule:
+
+- the server in use is probed every 15 s (`core/ServerProbe`: `GET /` with
+  5 s to connect and 5 s per read, judged by `core/ServerHealth`);
+- a main-frame load error in the web view (`onReceivedError`, not an HTTP
+  answer) is a failed probe, re-probed at once;
+- **two consecutive** failures declare it unreachable (a first one is
+  re-probed after 3 s); then the others are probed, all at once, and the
+  first **in list order** that answers is switched to — its start page, not
+  the same path. The list is never reordered;
+- if none answers, the page stays (it works from this phone's storage), a
+  line under the bar says so with **Retry**, every server is probed every
+  15 s, and the first to answer is switched to — or, if it is the one in
+  use, reloaded, which is not a switch and is not journalled;
+- with **one** server there is nowhere to fail over to: nothing is
+  announced or journalled and the app behaves as before (the cannot-reach
+  screen when the page does not load), except that it reloads by itself
+  once that server answers again;
+- **no automatic fail-back**: `Failover.FAIL_BACK` is the one line to change.
+
+**What "healthy" means here.** `scripts/serve.mjs` has `/healthz`, but it
+answers a bare `{"ok":true}` that any server could, and `/api/sync` answers
+only where sync is on. Failover must not depend on sync, so a server is
+healthy when `GET /` answers 200 with the app shell — `index.html`, which
+names To Do Matrix in its `<title>` and `apple-mobile-web-app-title`. That
+is exactly what the web view loads, it works with any static host, and
+`ServerProbeTest` reads the repository's `index.html`, so a shell that
+stopped saying so fails there. Anything else is a failure with a reason in
+plain words (`core/Reasons`: *timed out*, *connection refused*, *name not
+found*, *HTTP 503*, *not a To Do Matrix server*, …). `ServerProbeTest`
+runs the probe against real servers on ephemeral ports: the shell, another
+app, 503, a closed port, a server that never answers.
+
+**Announcing it** (`Failovers`, shared with the phone mode's sync): every
+automatic switch shows a snackbar on whatever is on screen — *Couldn't reach
+A — switched to B*, with **History** — and posts a notification on the
+*Server failover* channel (default importance; tapping it opens the app).
+*None reachable* is announced once, when it starts, and only when there was
+another server to try. The last 20 events (`core/FailoverJournal`: time,
+kind, from, to, reason; newest first; a stored journal that does not read is
+dropped, never thrown) are kept in the app's preferences as JSON and shown
+on **Failover history**, with **Clear**. A switch made by hand is not one.
+
+**Each server's page is still a device of its own**, with its own
+localStorage for its origin. Failing over to B shows B's page with B's
+copy; they hold the same tasks only when the pages sync (each page's ⋯ →
+Sync, with the same server or servers that devices carry tasks between).
+The guide says so.
+
 ## Coming from an earlier version
 
 Versions before this one were the web app inside the APK, with the tasks in
@@ -187,8 +270,11 @@ the next launch tries again.
 
 ## Permissions
 
-`INTERNET`, for the server mode and the phone mode's sync, and nothing else;
-CI fails the build if the APK asks for more. `usesCleartextTraffic` because a
+`INTERNET`, for the server mode and the phone mode's sync, and
+`POST_NOTIFICATIONS`, to announce a failover to another server (Android
+13+; asked for, with one line saying why, when a second server is saved —
+that is when failover becomes possible; refused, the in-app notice still
+shows). Nothing else: CI fails the build if the APK asks for more. `usesCleartextTraffic` because a
 LAN server is usually plain http. The phone mode makes no request unless
 sync is turned on, and then only to the server named for it.
 
@@ -227,13 +313,16 @@ apps/android/
 │           TaskBook (+ TaskFile), Modes (AppMode, ModeState, Screen),
 │           Sync (Version, Replica, Change, Conflict), PhoneSync
 │           (SyncSettings), SyncWords (SyncFailure),
-│           ServerOrigin, Legacy, Launch (Launches, ShareText), Counts,
+│           ServerOrigin, ServerList (ServerEntry), Failover (ProbeOutcome,
+│           FailoverAction, Reasons), FailoverJournal (FailoverEvent),
+│           ServerProbe (ServerHealth), Legacy, Launch (Launches, ShareText), Counts,
 │           NavigationPolicy, Bridge, Transfers, FileNames, AcceptTypes, DevFlash
 └── app/    the Android shell around it:
             MainActivity, TodoMatrixApp (TaskFileStore, ModeStore,
-            SyncSettingsStore), SyncRunner,
+            SyncSettingsStore), SyncRunner, ServerWatch, Failovers,
             ui/ (Theme, Parts, PhoneApp, Sheets, SetupScreen, ServerScreen,
-            DevMark), ServerWeb, PageBridge + assets/todomatrix-bridge.js,
+            ServersScreen + HistoryScreen, DevMark), ServerWeb, PageBridge +
+            assets/todomatrix-bridge.js,
             LegacyReader, CountsWidget, Shortcuts, Downloads, Sharing,
             SaveToDownloadsActivity, AboutActivity
 ```

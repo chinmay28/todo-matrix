@@ -157,11 +157,46 @@ class PhoneSync(
  * Whether the phone syncs, and with which server: off until turned on, on
  * this phone. The address is kept as typed and read as the first screen
  * reads one ([ServerOrigin.parse]).
+ *
+ * When that server cannot be reached, sync fails over like the server mode
+ * does ([Failover]), to the servers of "Connect to a server" in their order
+ * ([candidates]) — they sync with each other, so any of them will do.
+ * [using] is the address it moved to ("" while on its own); it stays there,
+ * with no automatic fail-back, until sync is turned on again.
  */
-data class SyncSettings(val enabled: Boolean = false, val address: String = "") {
+data class SyncSettings(val enabled: Boolean = false, val address: String = "", val using: String = "") {
     /** The server, when the address reads as one. */
     val server: ServerOrigin? get() = ServerOrigin.parse(address).getOrNull().takeIf { address.isNotBlank() }
 
     /** What the screen calls the server while sync is on; null while it is off. */
     val label: String? get() = if (enabled) server?.label ?: address else null
+
+    /**
+     * The servers sync may use, in the order it tries them: its own first
+     * (named as in the list, if it is there), then the list's others, each
+     * once. Empty when its address does not read.
+     */
+    fun candidates(list: ServerList): List<ServerEntry> {
+        val own = server ?: return emptyList()
+        val first = list.entries.firstOrNull { it.origin == own } ?: ServerEntry(own)
+        return listOf(first) + list.entries.filter { it.origin != own }
+    }
+
+    /** The index in [candidates] of the server in use: the one moved to, while it is still among them, else its own. */
+    fun current(candidates: List<ServerEntry>): Int =
+        candidates.indexOfFirst { it.address == using }.takeIf { using.isNotEmpty() && it >= 0 } ?: 0
+
+    companion object {
+        /**
+         * What an exchange says about whether its server is there: no answer,
+         * or a server error (HTTP 5xx), is a failed probe; any other answer —
+         * a success, or a refusal that only that server's settings can change
+         * — means it is reachable, and is shown, not routed around.
+         */
+        fun reachability(failure: SyncFailure?, status: Int, why: String): ProbeOutcome = when {
+            failure == SyncFailure.UNREACHABLE -> ProbeOutcome.Failed(why)
+            failure == SyncFailure.FAILED && status >= 500 -> ProbeOutcome.Failed(Reasons.http(status))
+            else -> ProbeOutcome.Healthy
+        }
+    }
 }
