@@ -34,6 +34,9 @@ import java.util.concurrent.Executors
  * where each page and each message comes from. The script is what makes the
  * backup export (a blob download) and navigator.share() work in a web view,
  * and what defines window.todomatrixApp for the page; see [BridgeRequest].
+ * Through it the page also opens the app's About and Settings, and says it
+ * offers App settings in its own menu (so the app draws no button of its
+ * own over the page — [io.github.chinmay28.todomatrix.core.Modes.settingsFallback]).
  * The page's posted counts are not used: the widget shows the phone mode's
  * own tasks.
  */
@@ -41,6 +44,10 @@ class PageBridge(
     private val activity: ComponentActivity,
     private val origin: ServerOrigin,
     private val onOpenAbout: () -> Unit,
+    /** The page's ⋯ → App settings. */
+    private val onOpenSettings: () -> Unit = {},
+    /** The page offers App settings itself: no fallback button over it. */
+    private val onSettingsShown: () -> Unit = {},
 ) : WebViewCompat.WebMessageListener {
 
     private val main = Handler(Looper.getMainLooper())
@@ -100,6 +107,8 @@ class PageBridge(
         when (request) {
             is BridgeRequest.Hello -> reply(BridgeReply.ok(request.re, "platform" to "android", "version" to BuildConfig.VERSION_NAME))
             is BridgeRequest.OpenAbout -> main.post(onOpenAbout)
+            is BridgeRequest.OpenSettings -> main.post(onOpenSettings)
+            is BridgeRequest.SettingsShown -> main.post(onSettingsShown)
             is BridgeRequest.PostCounts -> Unit
             is BridgeRequest.Share -> share(request, reply)
             else -> io.execute { transfer(request, reply) }

@@ -13,7 +13,8 @@ import org.json.JSONObject
  * turns "save this blob" (the backup export) and navigator.share() into these
  * messages, carrying the bytes across in base64 chunks, each answered before
  * the next is sent. It also carries the two things the page tells the app on
- * its own: open the About screen, and the open counts for the widget.
+ * its own: open the About screen or the app's Settings, that the page
+ * offers App settings itself, and the open counts for the widget.
  *
  * Every request carries `re`, a number the page picked; the answer carries
  * the same one. Messages arrive only from the server mode's [ServerOrigin] — the web view enforces
@@ -27,6 +28,16 @@ sealed class BridgeRequest {
 
     /** Open the app's own About screen. */
     data class OpenAbout(override val re: Int) : BridgeRequest()
+
+    /** Open the app's own Settings (the page's ⋯ → App settings). */
+    data class OpenSettings(override val re: Int) : BridgeRequest()
+
+    /**
+     * The page offers App settings in its own menu, so the app need not
+     * draw its fallback button over it ([Modes.settingsFallback]). Sent once
+     * per page load; an older page never sends it.
+     */
+    data class SettingsShown(override val re: Int) : BridgeRequest()
 
     /** The open-task counts, posted after every change. */
     data class PostCounts(override val re: Int, val counts: Counts) : BridgeRequest()
@@ -62,6 +73,8 @@ sealed class BridgeRequest {
             when (val t = m.optString("t")) {
                 "hello" -> Hello(re)
                 "about" -> OpenAbout(re)
+                "settings" -> OpenSettings(re)
+                "settings-shown" -> SettingsShown(re)
                 "counts" -> PostCounts(re, Counts.fromJson(m.getJSONObject("counts")))
                 "begin" -> Begin(
                     re,

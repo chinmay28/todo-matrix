@@ -12,6 +12,26 @@ without one is an ordinary commit and is skipped; a tag without one fails.
 `## Unreleased` never matches a version — rename it to the version when
 cutting the release.
 
+## Unreleased
+
+### Android: the bar above a server's page moves into Settings
+
+In *Connect to a server* the page now fills the screen: the bar above it
+(the server's `host:port`, **Use this phone ⇄**, **⋮**) is gone. What it
+did is in the app's new **Settings** screen, whose first section, *Where
+your tasks are*, names the mode and the server in use and has the one-tap
+switch, next to **Servers…** and **Failover history**; **Reload the page**
+and **About this app** are there too. Settings opens from the phone's
+**⋯ → Settings**, a server page's **⋯ → App settings**, the cannot-reach
+screen, and **long-press the app icon → Settings**. A server whose page is
+older than this — and so has no *App settings* entry — gets a small ⚙
+button over the top of the page instead, which the app shows only when the
+page has not said it offers its own (the bridge's new `settings()` and
+`settingsShown()`; they do nothing in a browser). *None of your servers can
+be reached* is now a slim line above the page, there only while it holds.
+The phone mode's badge, the launcher's *Switch to …* shortcut and failover
+are unchanged.
+
 ## v2026.12.17
 
 ### Android: several servers, and automatic failover

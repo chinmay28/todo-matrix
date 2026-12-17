@@ -15,8 +15,10 @@
 
    It also says the page is inside the app, as window.todomatrixApp (read by
    src/native.ts), through which the page posts its open counts for the
-   home-screen widget (unused: the widget shows the phone mode's tasks) and
-   opens the native About screen. Ported from SAND
+   home-screen widget (unused: the widget shows the phone mode's tasks),
+   opens the native About screen and the app's Settings, and says that it
+   offers App settings in its menu (an older page never does, and the app
+   then shows a small Settings button of its own over it). Ported from SAND
    Vault's sand-bridge.js; nothing here runs on any other site. */
 (function () {
   'use strict'
@@ -141,6 +143,10 @@
     platform: 'android',
     version: "__TODOMATRIX_VERSION__",
     about: function () { tell({ t: 'about' }) },
+    // The page's ⋯ → App settings, and its word (once, as it starts) that it
+    // offers that entry, so the app draws no button of its own over it.
+    settings: function () { tell({ t: 'settings' }) },
+    settingsShown: function () { tell({ t: 'settings-shown' }) },
     counts: function (counts) { tell({ t: 'counts', counts: counts }) },
   })
 })()

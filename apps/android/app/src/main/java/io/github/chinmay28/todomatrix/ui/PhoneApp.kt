@@ -83,6 +83,9 @@ interface PhoneActions {
     fun shareTasks(onMessage: (String) -> Unit)
     fun importTasks(onMessage: (String) -> Unit)
     fun about()
+
+    /** The app's Settings (where the tasks are, the switch, the servers, About). */
+    fun settings()
     fun devFlash()
 }
 

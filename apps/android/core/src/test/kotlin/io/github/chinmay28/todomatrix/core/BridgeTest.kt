@@ -10,6 +10,8 @@ class BridgeTest {
     fun parsesEachMessage() {
         assertEquals(BridgeRequest.Hello(1), BridgeRequest.parse("""{"t":"hello","re":1}""").getOrThrow())
         assertEquals(BridgeRequest.OpenAbout(0), BridgeRequest.parse("""{"t":"about"}""").getOrThrow())
+        assertEquals(BridgeRequest.OpenSettings(0), BridgeRequest.parse("""{"t":"settings","re":0}""").getOrThrow())
+        assertEquals(BridgeRequest.SettingsShown(0), BridgeRequest.parse("""{"t":"settings-shown","re":0}""").getOrThrow())
         val counts = BridgeRequest.parse("""{"t":"counts","re":8,"counts":{"do":1,"schedule":2,"delegate":0,"later":5}}""").getOrThrow()
         assertEquals(8, counts.re)
         assertEquals(5, (counts as BridgeRequest.PostCounts).counts[Quadrant.LATER])
@@ -36,7 +38,7 @@ class BridgeTest {
             """{"t":"begin","size":1,"action":"burn"}""", """{"t":"chunk","id":"t1"}""",
             // SAND Vault's server download has no place here: there is no server.
             """{"t":"fetch","url":"https://appassets.androidplatform.net/x","name":"x"}""",
-            """{"t":"counts"}""", """{"t":"counts","counts":{"do":1}}""", """{"t":"counts","counts":{"do":-1,"schedule":0,"delegate":0,"later":0}}""")) {
+            """{"t":"counts"}""", """{"t":"settingsShown"}""", """{"t":"Settings"}""", """{"t":"counts","counts":{"do":1}}""", """{"t":"counts","counts":{"do":-1,"schedule":0,"delegate":0,"later":0}}""")) {
             assertTrue("accepted $bad", BridgeRequest.parse(bad).isFailure)
         }
         assertEquals(9, BridgeRequest.reOf("""{"t":"explode","re":9}"""))

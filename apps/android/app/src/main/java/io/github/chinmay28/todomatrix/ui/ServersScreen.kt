@@ -267,7 +267,7 @@ private fun SmallButton(text: String, label: String, onClick: () -> Unit, danger
 
 /** A screen's top row: back, and the title, with a hairline under it. */
 @Composable
-private fun TopBar(title: String, onBack: () -> Unit, action: @Composable () -> Unit = {}) {
+internal fun TopBar(title: String, onBack: () -> Unit, action: @Composable () -> Unit = {}) {
     val c = Tm.colors
     val border = c.border
     Row(

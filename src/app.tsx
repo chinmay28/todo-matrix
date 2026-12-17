@@ -28,7 +28,7 @@ import { DevMark } from './devmark.js';
 import { APP_VERSION } from './version.js';
 import { parseLaunch, type Launch } from './launch.js';
 import { backupFileName, fromBackup, toBackup } from './backup.js';
-import { nativeApp } from './native.js';
+import { appSettings, nativeApp } from './native.js';
 import { Sheet } from './sheet.js';
 import { useSync } from './sync/use-sync.js';
 import { ConflictSheet, SyncNotice, SyncSection } from './sync/ui.js';
@@ -55,6 +55,12 @@ export function App() {
     // Inside the Android app, the home-screen widget shows these counts.
     nativeApp()?.counts(openCounts(state));
   }, [state]);
+
+  // Inside the Android app, the ⋯ sheet offers the app's Settings; say so
+  // once, so the app shows no Settings button of its own over the page.
+  useEffect(() => {
+    appSettings()?.announce();
+  }, []);
 
   // After the save above, so the engine reads the list as just saved. Off
   // until turned on in the menu; see src/sync/engine.ts.
@@ -555,7 +561,7 @@ function TaskSheet({
  * the browser can share files) and brings one back (import merges — it
  * never removes a task), and where this device is set to sync with a server
  * (src/sync/). Inside the Android app it also opens the app's own About
- * screen.
+ * screen and its Settings (where the tasks are, the switch, the servers).
  */
 function MenuSheet({
   state,
@@ -573,6 +579,7 @@ function MenuSheet({
   const fileRef = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const app = nativeApp();
+  const settings = appSettings();
   const backupFile = () => {
     const at = new Date();
     return new File([toBackup(state.tasks, at)], backupFileName(at), {
@@ -670,6 +677,18 @@ function MenuSheet({
           {app && (
             <button type="button" className="btn menusheet__about" onClick={() => app.about()}>
               About this app
+            </button>
+          )}
+          {settings && (
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                onClose();
+                settings.open();
+              }}
+            >
+              App settings
             </button>
           )}
           <button type="button" className="btn btn--primary" onClick={onClose}>
