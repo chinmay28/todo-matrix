@@ -12,7 +12,7 @@ without one is an ordinary commit and is skipped; a tag without one fails.
 `## Unreleased` never matches a version — rename it to the version when
 cutting the release.
 
-## Unreleased
+## v2026.12.17
 
 ### Android: several servers, and automatic failover
 
