@@ -172,7 +172,8 @@ fun TaskSheet(task: Task, book: TaskBook, onClose: () -> Unit) {
 
 /**
  * The web app's ⋯ "Backup and more" — backup, then sync — plus where the
- * tasks are: the one-tap switch to the server mode and its address.
+ * tasks are: the one-tap switch to the server mode and its address — and
+ * the way into the app's Settings.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -220,6 +221,10 @@ fun MenuSheet(
         }
         Actions {
             TmButton("About this app") { actions.about() }
+            TmButton(stringResource(R.string.settings_title)) {
+                onClose()
+                actions.settings()
+            }
             Spacer(Modifier.weight(1f))
             TmButton("Done", ButtonKind.PRIMARY, onClick = onClose)
         }

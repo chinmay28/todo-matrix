@@ -21,7 +21,7 @@ data class Launch(val quadrant: Quadrant?, val title: String) {
     }
 }
 
-/** Which intents open the add sheet, or switch the mode, and how. */
+/** Which intents open the add sheet, switch the mode or open Settings, and how. */
 object Launches {
     /** A launcher shortcut or widget cell: add to [EXTRA_QUADRANT]. */
     const val ACTION_ADD = "io.github.chinmay28.todomatrix.ADD"
@@ -29,6 +29,12 @@ object Launches {
 
     /** The launcher's "Switch to phone / server": switch to [EXTRA_MODE]. */
     const val ACTION_SWITCH = "io.github.chinmay28.todomatrix.SWITCH"
+
+    /** The launcher's "Settings": open the app's Settings ([Modes.settings]). */
+    const val ACTION_SETTINGS = "io.github.chinmay28.todomatrix.SETTINGS"
+
+    /** Whether an intent asks for Settings rather than a mode or an add. */
+    fun settings(action: String?): Boolean = action == ACTION_SETTINGS
 
     /**
      * The mode an intent must be shown in: a switch's target, or an add

@@ -57,6 +57,8 @@ import io.github.chinmay28.todomatrix.ui.ServersScreen
 import io.github.chinmay28.todomatrix.ui.PhoneActions
 import io.github.chinmay28.todomatrix.ui.PhoneApp
 import io.github.chinmay28.todomatrix.ui.ServerScreen
+import io.github.chinmay28.todomatrix.ui.SettingsActions
+import io.github.chinmay28.todomatrix.ui.SettingsScreen
 import io.github.chinmay28.todomatrix.ui.SetupScreen
 import io.github.chinmay28.todomatrix.ui.Tm
 import io.github.chinmay28.todomatrix.ui.TodoMatrixTheme
@@ -72,15 +74,21 @@ import kotlin.concurrent.thread
  * A launch shows what [Modes.screen] says: the first screen (SAND Vault's
  * two cards) until it has been answered, then straight into the chosen mode
  * — the native phone app ([PhoneApp]) or a server's page ([ServerWeb]).
- * Either mode switches to the other in one tap (its mode badge, its menu,
- * the launcher's "Switch to …" shortcut), and a switch only changes which
- * mode is remembered: each mode's data stays exactly where it is. (The two
+ * Either mode switches to the other in one tap (the phone's mode badge and
+ * ⋯ menu, Settings, the launcher's "Switch to …" shortcut), and a switch
+ * only changes which mode is remembered: each mode's data stays exactly where it is. (The two
  * come to hold the same tasks only by syncing with the same server — the
  * phone mode through [SyncRunner], the server's page by itself.)
  *
  * Launcher shortcuts, shared text and the widget's cells arrive here as
  * intents ([Launches]) and open the add sheet in the mode they name, or the
  * one in use.
+ *
+ * Nothing of the app's sits above a server's page: Settings ([SettingsScreen])
+ * says where the tasks are and switches, reached from the phone's ⋯, the
+ * page's own ⋯ → App settings (the bridge), the launcher's *Settings*, or —
+ * over a page that offers no such entry — a small button of the app's own
+ * ([Modes.settingsFallback]).
  *
  * "Connect to a server" is a list of servers ([ServersScreen]); while a
  * server's page is on screen and the app in front, [ServerWatch] probes it
@@ -133,6 +141,9 @@ class MainActivity : ComponentActivity() {
     /** A launch that arrived before there was a mode to show it in. */
     private var pending: Launch? = null
 
+    /** The launcher's Settings, asked for while an earlier version's tasks were being brought across. */
+    private var pendingSettings = false
+
     private var pendingFiles: ValueCallback<Array<Uri>>? = null
     private val pickFiles = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         val cb = pendingFiles ?: return@registerForActivityResult
@@ -163,7 +174,10 @@ class MainActivity : ComponentActivity() {
         if (!modeState.legacyDone) {
             val blocking = modeState.mode == null
             if (!blocking) show(Modes.screen(modeState))
-            if (fresh) pending = launchOf(intent)
+            if (fresh) {
+                pending = launchOf(intent)
+                pendingSettings = Launches.settings(intent?.action)
+            }
             LegacyReader(this) { found -> migrated(found, blocking) }.start()
         } else {
             show(Modes.screen(modeState))
@@ -217,6 +231,10 @@ class MainActivity : ComponentActivity() {
             Shortcuts.update(this, modeState.mode)
             pending?.let { deliver(it) }
         }
+        if (pendingSettings) {
+            pendingSettings = false
+            openSettings()
+        }
     }
 
     private fun go(sw: Switch) {
@@ -233,7 +251,15 @@ class MainActivity : ComponentActivity() {
             if (current == null || current.origin != s.origin) {
                 current?.destroy()
                 serverFailed = null
-                server = ServerWeb(this, s.origin, ::pickFor, { serverFailed = it }, ::openAbout, onLoadFailed = { watch.loadFailed(it) })
+                server = ServerWeb(
+                    this,
+                    s.origin,
+                    ::pickFor,
+                    { serverFailed = it },
+                    ::openAbout,
+                    onLoadFailed = { watch.loadFailed(it) },
+                    onOpenSettings = ::openSettings,
+                )
             }
             watch.follow(modeState.servers)
         }
@@ -277,9 +303,43 @@ class MainActivity : ComponentActivity() {
 
         override fun usePhone() = go(Modes.switchTo(modeState, AppMode.PHONE))
 
-        override fun history() = show(Screen.History(back = Screen.Servers))
+        override fun history() = show(Screen.History(back = screen as? Screen.Servers ?: Screen.Servers()))
 
-        override fun back() = show(Modes.back(modeState))
+        override fun back() = show(Modes.backFrom(modeState, screen ?: Screen.Servers()))
+    }
+
+    private val settingsActions = object : SettingsActions {
+        override val where: String get() = Modes.where(modeState)
+        override val serverAddress: String? get() = if (modeState.mode == AppMode.SERVER) modeState.serverAddress.ifEmpty { null } else null
+        override val switchLabel: String get() = modeState.mode?.let { Modes.switchLabel(modeState, it) } ?: ""
+        override val noneReachable: Boolean get() = modeState.mode == AppMode.SERVER && watch.noneReachable && modeState.servers.size >= 2
+        override val historyCount: Int get() = app.failovers.journal.events.size
+        override val version: String get() = BuildConfig.VERSION_NAME
+
+        override fun switchMode() = this@MainActivity.switchMode()
+
+        override fun servers() = show(Modes.servers(modeState, fromSettings = true))
+
+        override fun history() = show(Screen.History(back = Screen.Settings))
+
+        override fun reload() {
+            show(Modes.screen(modeState))
+            retryServer()
+        }
+
+        override fun about() = openAbout()
+
+        override fun back() = show(Modes.backFrom(modeState, Screen.Settings))
+    }
+
+    /** The app's Settings: from the phone's ⋯, a server's page, the button over an older one, the launcher. */
+    private fun openSettings() {
+        if (screen == null) {
+            // Still bringing an earlier version's tasks across.
+            pendingSettings = true
+            return
+        }
+        show(Modes.settings(modeState))
     }
 
     private fun openHistory() {
@@ -294,7 +354,7 @@ class MainActivity : ComponentActivity() {
 
     /** "Servers…": the list, from either mode. With none yet on the phone, the first screen asks for one, as before. */
     private fun changeServer() {
-        show(if (modeState.servers.isEmpty() && modeState.mode != AppMode.SERVER) Screen.Setup(AppMode.SERVER, returnTo = modeState.mode) else Screen.Servers)
+        show(Modes.servers(modeState))
     }
 
     // -- launches -------------------------------------------------------------
@@ -311,6 +371,10 @@ class MainActivity : ComponentActivity() {
 
     private fun take(intent: Intent?) {
         if (intent == null) return
+        if (Launches.settings(intent.action)) {
+            openSettings()
+            return
+        }
         val target = Launches.mode(intent.action, intent.getStringExtra(Launches.EXTRA_MODE))
         val launch = launchOf(intent)
         if (screen == null) {
@@ -350,6 +414,7 @@ class MainActivity : ComponentActivity() {
         override fun switchMode() = this@MainActivity.switchMode()
         override fun changeServer() = this@MainActivity.changeServer()
         override fun about() = openAbout()
+        override fun settings() = openSettings()
         override fun devFlash() {
             flash = true
         }
@@ -479,13 +544,14 @@ class MainActivity : ComponentActivity() {
                             failed = serverFailed,
                             // With one server there is nowhere to fail over to: as before, only a page that did not load says so.
                             noneReachable = watch.noneReachable && modeState.servers.size >= 2,
+                            fallback = Modes.settingsFallback(web.pageSettled, web.pageAnnounced, errorShown = serverFailed != null),
                             onRetry = ::retryServer,
                             onSwitch = ::switchMode,
                             onChangeServer = ::changeServer,
-                            onAbout = ::openAbout,
+                            onSettings = ::openSettings,
                         )
                     }
-                    Screen.Servers -> ServersScreen(
+                    is Screen.Servers -> ServersScreen(
                         servers = modeState.servers,
                         serverMode = modeState.mode == AppMode.SERVER,
                         historyCount = app.failovers.journal.events.size,
@@ -494,8 +560,9 @@ class MainActivity : ComponentActivity() {
                     is Screen.History -> HistoryScreen(
                         events = app.failovers.journal.events,
                         onClear = app.failovers::clear,
-                        onBack = { show(if (s.back == Screen.Servers) Screen.Servers else Modes.back(modeState)) },
+                        onBack = { show(Modes.backFrom(modeState, s)) },
                     )
+                    Screen.Settings -> SettingsScreen(settingsActions)
                 }
                 FailoverNotice()
             }

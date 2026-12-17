@@ -1,6 +1,7 @@
 package io.github.chinmay28.todomatrix.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -133,5 +134,56 @@ class ModesTest {
         assertEquals(Screen.Server(nas), Modes.back(edited))
         assertEquals(Screen.Phone, Modes.back(edited.copy(mode = AppMode.PHONE)))
         assertEquals(s.copy(servers = two.use(1)), edited)
+    }
+
+    @Test
+    fun settingsAndTheScreensItOpenGoBackWhereTheyCameFrom() {
+        val s = ModeState(AppMode.SERVER, two)
+        assertEquals(Screen.Settings, Modes.settings(s))
+        assertEquals(Screen.Settings, Modes.settings(s.copy(mode = AppMode.PHONE)))
+        // Before the first screen is answered there is nothing to set: it asks.
+        assertEquals(Screen.Setup(null, null), Modes.settings(ModeState()))
+        // Settings → back to the mode in use.
+        assertEquals(Screen.Server(pi), Modes.backFrom(s, Screen.Settings))
+        assertEquals(Screen.Phone, Modes.backFrom(s.copy(mode = AppMode.PHONE), Screen.Settings))
+        // Servers… from Settings goes back to Settings; from a mode, to the mode.
+        assertEquals(Screen.Servers(fromSettings = true), Modes.servers(s, fromSettings = true))
+        assertEquals(Screen.Settings, Modes.backFrom(s, Screen.Servers(fromSettings = true)))
+        assertEquals(Screen.Server(pi), Modes.backFrom(s, Screen.Servers()))
+        // A Use on the way changes which server Back shows.
+        assertEquals(Screen.Server(nas), Modes.backFrom(Modes.edit(s, two.use(1)), Screen.Servers()))
+        // History goes back to the Servers screen or Settings it came from.
+        assertEquals(Screen.Servers(true), Modes.backFrom(s, Screen.History(Screen.Servers(true))))
+        assertEquals(Screen.Settings, Modes.backFrom(s, Screen.History(Screen.Settings)))
+        assertEquals(Screen.Server(pi), Modes.backFrom(s, Screen.History(Screen.Server(nas))))
+        // With no server yet on the phone, Servers… asks for one first.
+        val bare = ModeState(AppMode.PHONE)
+        assertEquals(Screen.Setup(AppMode.SERVER, AppMode.PHONE), Modes.servers(bare, fromSettings = true))
+    }
+
+    @Test
+    fun settingsSaysWhereTheTasksAreAndSwitchesWithTheSameWords() {
+        val s = ModeState(AppMode.SERVER, two.use(1))
+        assertEquals("Connected to NAS (nas.local:9000)", Modes.where(s))
+        assertEquals("On this phone", Modes.where(s.copy(mode = AppMode.PHONE)))
+        assertEquals("Not chosen yet", Modes.where(ModeState()))
+        // The switch in Settings is the one-tap switch: same label, same decision.
+        assertEquals("Use this phone", Modes.switchLabel(s, AppMode.SERVER))
+        val sw = Modes.switchTo(s, AppMode.PHONE)
+        assertEquals(Screen.Phone, sw.screen)
+        assertEquals(s.copy(mode = AppMode.PHONE), sw.state)
+    }
+
+    @Test
+    fun theFallbackSettingsButtonShowsOnlyOverAPageThatOffersNoEntry() {
+        // Still loading: nothing yet (a page about to announce itself must not flash it).
+        assertFalse(Modes.settingsFallback(pageLoaded = false, pageAnnounced = false))
+        assertFalse(Modes.settingsFallback(pageLoaded = false, pageAnnounced = true))
+        // Loaded, and the page said it has App settings in its menu: nothing over it.
+        assertFalse(Modes.settingsFallback(pageLoaded = true, pageAnnounced = true))
+        // Loaded and silent (an older server): the app's own button.
+        assertTrue(Modes.settingsFallback(pageLoaded = true, pageAnnounced = false))
+        // The cannot-reach screen has its own Settings button.
+        assertFalse(Modes.settingsFallback(pageLoaded = true, pageAnnounced = false, errorShown = true))
     }
 }

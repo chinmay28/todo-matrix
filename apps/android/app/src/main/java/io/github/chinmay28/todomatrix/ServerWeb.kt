@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
 import android.net.http.SslError
+import android.os.Handler
+import android.os.Looper
 import android.view.ViewGroup
 import android.webkit.MimeTypeMap
 import android.webkit.SslErrorHandler
@@ -17,6 +19,9 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import io.github.chinmay28.todomatrix.core.AcceptTypes
 import io.github.chinmay28.todomatrix.core.Launch
 import io.github.chinmay28.todomatrix.core.Navigation
@@ -35,6 +40,10 @@ import org.json.JSONObject
  * its own origin; nothing here is in the way of it). The app adds what a web view lacks: the page bridge
  * (the backup's export and share), a file picker for its import, and the
  * #add hash for launcher shortcuts and shared text.
+ *
+ * Nothing of the app's sits above the page. [pageSettled] and
+ * [pageAnnounced] are what [io.github.chinmay28.todomatrix.core.Modes.settingsFallback]
+ * reads to decide whether the app's own small Settings button goes over it.
  */
 class ServerWeb(
     private val activity: ComponentActivity,
@@ -44,10 +53,25 @@ class ServerWeb(
     onOpenAbout: () -> Unit,
     /** The page itself did not load (a network error, not an HTTP answer): failover's cue to probe at once. */
     private val onLoadFailed: (reason: String) -> Unit = {},
+    /** The page's ⋯ → App settings. */
+    onOpenSettings: () -> Unit = {},
 ) {
     val view: WebView = WebView(activity)
-    private val bridge = PageBridge(activity, origin, onOpenAbout)
+    private val bridge = PageBridge(activity, origin, onOpenAbout, onOpenSettings, onSettingsShown = { pageAnnounced = true })
     private var loaded = false
+    private val main = Handler(Looper.getMainLooper())
+    private val settle = Runnable { pageSettled = true }
+
+    /**
+     * The page has finished loading, and had [SETTLE_MS] more to say whether
+     * it offers App settings. Reset when a new page starts.
+     */
+    var pageSettled by mutableStateOf(false)
+        private set
+
+    /** This page said it offers App settings in its own menu. */
+    var pageAnnounced by mutableStateOf(false)
+        private set
 
     init {
         setUp()
@@ -86,6 +110,7 @@ class ServerWeb(
     }
 
     fun destroy() {
+        main.removeCallbacks(settle)
         bridge.close()
         (view.parent as? ViewGroup)?.removeView(view)
         view.destroy()
@@ -111,11 +136,20 @@ class ServerWeb(
             override fun shouldOverrideUrlLoading(v: WebView, request: WebResourceRequest): Boolean = route(request.url.toString())
 
             override fun onPageStarted(v: WebView, url: String, favicon: android.graphics.Bitmap?) {
+                main.removeCallbacks(settle)
+                pageSettled = false
+                pageAnnounced = false
                 bridge.onPageStarted(v, url)
             }
 
             override fun onPageFinished(v: WebView, url: String) {
-                if (origin.contains(url)) loaded = true
+                if (origin.contains(url)) {
+                    loaded = true
+                    // The page announces itself as it starts, which can come
+                    // just after "finished"; give it a moment.
+                    main.removeCallbacks(settle)
+                    main.postDelayed(settle, SETTLE_MS)
+                }
             }
 
             override fun onReceivedError(v: WebView, request: WebResourceRequest, error: WebResourceError) {
@@ -198,5 +232,9 @@ class ServerWeb(
         } catch (_: ActivityNotFoundException) {
             Toast.makeText(activity, R.string.no_app_for_link, Toast.LENGTH_SHORT).show()
         }
+    }
+
+    private companion object {
+        const val SETTLE_MS = 1500L
     }
 }

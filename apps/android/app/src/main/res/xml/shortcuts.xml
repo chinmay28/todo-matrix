@@ -2,7 +2,9 @@
 <!-- Long-press the icon: add straight into a quadrant (the add sheet opens
      pre-set — core/Launch.kt — in whichever mode is in use). The fifth,
      "Switch to phone / server", is dynamic, so its label can say where it
-     goes (Shortcuts.kt). -->
+     goes (Shortcuts.kt). "Settings" opens the app's Settings in either mode
+     (core/Launch.kt ACTION_SETTINGS) - the way in that never depends on a
+     server's page. -->
 <shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
     <shortcut
         android:enabled="true"
@@ -55,5 +57,16 @@
             android:targetPackage="io.github.chinmay28.todomatrix">
             <extra android:name="quadrant" android:value="later" />
         </intent>
+    </shortcut>
+    <shortcut
+        android:enabled="true"
+        android:icon="@drawable/ic_shortcut_settings"
+        android:shortcutId="settings"
+        android:shortcutLongLabel="@string/shortcut_settings_long"
+        android:shortcutShortLabel="@string/shortcut_settings">
+        <intent
+            android:action="io.github.chinmay28.todomatrix.SETTINGS"
+            android:targetClass="io.github.chinmay28.todomatrix.MainActivity"
+            android:targetPackage="io.github.chinmay28.todomatrix" />
     </shortcut>
 </shortcuts>

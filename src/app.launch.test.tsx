@@ -135,6 +135,7 @@ describe('backup menu', () => {
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Backup and more' }));
     expect(screen.queryByRole('button', { name: 'About this app' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'App settings' })).not.toBeInTheDocument();
   });
 });
 
@@ -159,11 +160,37 @@ describe('inside the Android app', () => {
     expect(app.about).toHaveBeenCalledOnce();
   });
 
+  it('says once that it offers App settings, which opens the app\'s Settings', async () => {
+    const user = userEvent.setup();
+    const app = { ...fakeApp(), settings: vi.fn(), settingsShown: vi.fn() };
+    (window as Win).todomatrixApp = app;
+    render(<App />);
+    expect(app.settingsShown).toHaveBeenCalledOnce();
+    await user.click(screen.getByRole('button', { name: 'Backup and more' }));
+    await user.click(screen.getByRole('button', { name: 'App settings' }));
+    expect(app.settings).toHaveBeenCalledOnce();
+    // The sheet closes behind it.
+    expect(screen.queryByRole('dialog', { name: 'Backup and more' })).not.toBeInTheDocument();
+    expect(app.settingsShown).toHaveBeenCalledOnce();
+  });
+
+  it('offers no App settings in an app from before them, and announces nothing', async () => {
+    const user = userEvent.setup();
+    fakeApp();
+    render(<App />);
+    await user.click(screen.getByRole('button', { name: 'Backup and more' }));
+    expect(screen.getByRole('button', { name: 'About this app' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'App settings' })).not.toBeInTheDocument();
+  });
+
   it('ignores a window.todomatrixApp that is not the app', async () => {
     const user = userEvent.setup();
-    (window as Win).todomatrixApp = { platform: 'ios' };
+    const settingsShown = vi.fn();
+    (window as Win).todomatrixApp = { platform: 'ios', settings: vi.fn(), settingsShown };
     render(<App />);
     await user.click(screen.getByRole('button', { name: 'Backup and more' }));
     expect(screen.queryByRole('button', { name: 'About this app' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'App settings' })).not.toBeInTheDocument();
+    expect(settingsShown).not.toHaveBeenCalled();
   });
 });

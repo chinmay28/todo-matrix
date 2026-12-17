@@ -1,7 +1,9 @@
 package io.github.chinmay28.todomatrix.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LaunchTest {
@@ -55,5 +57,14 @@ class LaunchTest {
         assertNull(Launches.mode(Launches.ACTION_ADD, null))
         assertNull(Launches.mode(send, "phone"))
         assertNull(Launches.mode(Launches.ACTION_SWITCH, "elsewhere"))
+    }
+
+    @Test
+    fun theSettingsShortcutOpensSettingsAndNamesNoMode() {
+        assertTrue(Launches.settings(Launches.ACTION_SETTINGS))
+        assertFalse(Launches.settings(Launches.ACTION_SWITCH))
+        assertFalse(Launches.settings(null))
+        assertNull(Launches.mode(Launches.ACTION_SETTINGS, "phone"))
+        assertNull(Launches.from(Launches.ACTION_SETTINGS, null, null, null, null))
     }
 }

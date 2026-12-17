@@ -56,11 +56,25 @@ sealed class Screen {
 
     data object Phone : Screen()
 
-    /** The list of servers ("Servers…"), from either mode; Back returns to the mode in use. */
-    data object Servers : Screen()
+    /**
+     * The list of servers ("Servers…"), from either mode or from Settings;
+     * Back returns to Settings when it came from there ([fromSettings]),
+     * otherwise to the mode in use.
+     */
+    data class Servers(val fromSettings: Boolean = false) : Screen()
 
     /** The failover journal ("Failover history"); Back returns to [back]. */
     data class History(val back: Screen) : Screen()
+
+    /**
+     * The app's own Settings: where the tasks are (the mode, the server in
+     * use, the one-tap switch), Servers…, Failover history, About. Reached
+     * from the phone mode's ⋯ sheet, the launcher's *Settings* shortcut, a
+     * server's page (its ⋯ → App settings, through the bridge) or the small
+     * button over a page that offers no such entry. Back returns to the mode
+     * in use.
+     */
+    data object Settings : Screen()
 }
 
 /** A change of mode: what to remember, and what to show. */
@@ -127,6 +141,64 @@ object Modes {
 
     /** Back from the Servers screen: the mode in use, showing the server now in use. */
     fun back(state: ModeState): Screen = screen(state)
+
+    /**
+     * Back from a screen reached from somewhere else: Servers… to Settings
+     * when it was opened there, History to the Servers screen or Settings it
+     * was opened from; anything else to the mode in use (showing the server
+     * now in use, which a Use or a failover may have changed).
+     */
+    fun backFrom(state: ModeState, from: Screen): Screen = when (from) {
+        is Screen.Servers -> if (from.fromSettings) Screen.Settings else screen(state)
+        is Screen.History -> when (val b = from.back) {
+            is Screen.Servers, Screen.Settings -> b
+            else -> screen(state)
+        }
+        else -> screen(state)
+    }
+
+    /**
+     * "Servers…": the list — unless no server has been given yet and the
+     * server mode is not in use, when the first screen asks for one (Back
+     * returning to the mode in use).
+     */
+    fun servers(state: ModeState, fromSettings: Boolean = false): Screen =
+        if (state.servers.isEmpty() && state.mode != AppMode.SERVER) {
+            Screen.Setup(AppMode.SERVER, returnTo = state.mode)
+        } else {
+            Screen.Servers(fromSettings)
+        }
+
+    /**
+     * Where "Settings" goes (the launcher shortcut, a page, the phone's ⋯):
+     * Settings — or, before the first screen has been answered, the first
+     * screen, which is where there is something to decide.
+     */
+    fun settings(state: ModeState): Screen =
+        if (state.mode == null) Screen.Setup(preselect = null, returnTo = null) else Screen.Settings
+
+    /**
+     * Whether the app draws its own small Settings button over a server's
+     * page. The strip that used to sit above the page was the way into the
+     * app's settings there; now a page offers it in its own menu and says so
+     * through the bridge ([BridgeRequest.SettingsShown]). A page from an
+     * older server never says so, and then — once it has finished loading,
+     * so a page about to announce itself does not flash the button — the app
+     * shows its own. Never while the cannot-reach screen covers the page
+     * ([errorShown]): that screen has its own Settings button.
+     */
+    fun settingsFallback(pageLoaded: Boolean, pageAnnounced: Boolean, errorShown: Boolean = false): Boolean =
+        pageLoaded && !pageAnnounced && !errorShown
+
+    /**
+     * The Settings screen's line that says where the tasks are: the phone,
+     * or the server in use (its name or address).
+     */
+    fun where(state: ModeState): String = when (state.mode) {
+        AppMode.PHONE -> "On this phone"
+        AppMode.SERVER -> state.servers.active?.let { "Connected to ${it.description}" } ?: "Connect to a server"
+        null -> "Not chosen yet"
+    }
 
     /** The badge that always says which mode is showing. */
     fun badge(state: ModeState, mode: AppMode): String = when (mode) {

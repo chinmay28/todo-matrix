@@ -50,20 +50,38 @@ Under it are the version of the app and the developer badge (tap it).
 
 ## Switching between the two
 
-One tap, from either mode's main screen:
+One tap, from either mode:
 
 - **On the phone**, the badge in the header says **On this phone ⇄** — tap
   it to switch to your server. (Also **⋯ → Use the server**.)
-- **On a server**, the bar above the page names the server and has **Use
-  this phone ⇄**. (Also **⋮**.)
-- **Long-press the app's icon** for *Switch to server* / *Switch to phone*.
+- **On a server**, the page fills the screen. Open **Settings** — the
+  page's **⋯ → App settings** — and the top section, *Where your tasks are*,
+  names the server in use and has **Use this phone ⇄**.
+- **Long-press the app's icon** for *Switch to server* / *Switch to phone*,
+  and for **Settings**.
+
+### Settings
+
+**Settings** says where your tasks are (*On this phone*, or *Connected to*
+the server in use, with its address), switches between the two in one tap,
+and has **Servers…**, **Failover history**, **Reload the page** (on a
+server) and **About this app**. Switching from it closes it and shows the
+mode you switched to. Ways in:
+
+- on the phone, **⋯ → Settings**;
+- on a server, the page's **⋯ → App settings**;
+- a server whose page is older than this app version has no *App settings*
+  in its menu: then the app puts a small **⚙** button at the top of the
+  page, in the middle (it is there only over such a page);
+- if the page cannot be loaded, the **Settings** button on that screen;
+- always: **long-press the app's icon → Settings**.
 
 Switching moves nothing and deletes nothing: the phone keeps its tasks, the
 server's page keeps its own, and each is exactly as you left it when you
 come back. (The two show the same tasks only when both sync with the same
 server — see below.) If you switch to a server before giving one, the app asks for the
 address first; Back returns you to the phone unchanged. **⋯ → Servers…**
-(or **⋮ → Servers…**) lists your servers — see [Several
+(or **Settings → Servers…**) lists your servers — see [Several
 servers](#several-servers-and-failover).
 
 ## Run on this phone
@@ -154,13 +172,13 @@ in your laptop's browser, and not the phone mode's. With sync on — there, in
 the laptop's browser, and in *Run on this phone* if you like — they all hold
 the same tasks. Without it, a backup file moves tasks between any of them.
 
-If the page cannot be loaded, the app says so, with **Retry**, **Servers…**
-and **Use this phone**. Only the server in use is opened inside the app;
+If the page cannot be loaded, the app says so, with **Retry**, **Servers…**,
+**Use this phone** and **Settings**. Only the server in use is opened inside the app;
 other links open in your browser.
 
 ### Several servers and failover
 
-**⋮ → Servers…** lists the servers you have given the app, in order. Add
+**Settings → Servers…** (on the phone also **⋯ → Servers…**) lists the servers you have given the app, in order. Add
 one with its address and, if you like, a name (*Home Pi*); **Edit**,
 **Remove**, **↑ / ↓** to reorder, and **Use** to open one now. The same
 address twice is refused. The server you are using cannot be removed while
@@ -173,12 +191,13 @@ and says so: *Couldn't reach Home Pi — switched to NAS*, at the bottom of
 the screen, with **History**, and as a notification. It does not switch
 back by itself when the first one returns — you might be in the middle of
 something; tap **Use** on it when you want it. If none answers, the page
-stays, a line under the bar says *None of your servers can be reached*
-with **Retry**, and the app keeps trying them all; the first to answer is
+stays, a slim line above it says *None of your servers can be reached*
+with **Retry** — only while that is so; Settings says it too — and the app
+keeps trying them all; the first to answer is
 opened. With only one server nothing changes from before: the app says when
 the page cannot be loaded, and reloads it by itself once the server is back.
 
-**Failover history** (on the Servers screen, or **History** on the notice)
+**Failover history** (in Settings, on the Servers screen, or **History** on the notice)
 lists the last 20 switches — when, from which server to which, and why
 (*timed out*, *connection refused*, *name not found*, *HTTP 503*, *not a To
 Do Matrix server*) — newest first, with **Clear**. Switching by hand is not
@@ -213,7 +232,8 @@ sync with the same server.
 
 ## About
 
-**⋯ → About this app** (or **⋮ → About this app**) shows the installed
+**⋯ → About this app** (or **Settings → About this app**, or a server
+page's **⋯ → About this app**) shows the installed
 version — the same `vYEAR.MONTH.PATCH` the web app shows under its name —
 and the developer badge.
 

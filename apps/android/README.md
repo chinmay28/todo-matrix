@@ -40,11 +40,33 @@ is how it is put together and why. Using it is in the
   chosen mode directly. The choice and the servers (`core/ServerList`: the
   ordered list and which one is in use) are kept in the app's preferences
   (`ModeStore`).
-- **The switch is one tap from both modes' main screen** — the phone mode's
-  mode badge in the header (and ⋯ → *Use the server*), the server mode's bar
-  (*Use this phone*, and ⋮) — plus the launcher's dynamic shortcut *Switch to
-  phone / Switch to server* (`Shortcuts.kt`). The current mode is always on
-  screen: the badge *On this phone*, or the server's `host:port`.
+- **The switch is one tap** — the phone mode's mode badge in the header
+  (and ⋯ → *Use the server*), the first section of **Settings** (*Where your
+  tasks are*: the mode, the server in use, *Use this phone* / *Use the
+  server (…)*, next to *Servers…* and *Failover history*), and the
+  launcher's dynamic shortcut *Switch to phone / Switch to server*
+  (`Shortcuts.kt`). Every one of them is `Modes.switchTo`; Settings closes
+  and the new mode shows.
+- **Nothing of the app's sits above a server's page.** There used to be a
+  bar there (`host:port`, *Use this phone*, ⋮); it is gone, and what it did
+  is in Settings (`ui/SettingsScreen.kt`, `Screen.Settings`). Settings is
+  reachable in every mode and against every server: the phone mode's ⋯ →
+  *Settings*; the launcher's static *Settings* shortcut
+  (`res/xml/shortcuts.xml`, action `SETTINGS`, `Launches.settings`); a
+  server's page through the bridge (⋯ → *App settings*, `settings()`); the
+  cannot-reach screen's *Settings*; and, over a page that offers no such
+  entry (a server older than it), a small translucent ⚙ button of the
+  app's own at the top centre — the page's header has its brand at the
+  start and ⋯ at the end, its + at the bottom end. **The handshake**: the
+  page's app shell calls `todomatrixApp.settingsShown()` once as it starts
+  (the entry lives in its ⋯ sheet, which mounts only when opened; see
+  `src/native.ts` `appSettings()`, used only when the bridge has it, so a
+  browser and an older app see nothing). `Modes.settingsFallback(page
+  loaded, page announced, cannot-reach shown)` decides the button, with
+  `ModesTest`; "loaded" is `onPageFinished` plus 1.5 s (`ServerWeb`), so a
+  page about to announce itself does not flash it. While none of the
+  servers answers, a slim line above the page says so with *Retry* — only
+  while that holds — and Settings says it too.
 - **Switching is lossless and instant**: only the remembered mode changes.
   The phone's tasks file and the server's web storage are never moved,
   merged or deleted by a switch. (They hold the same tasks only when both
@@ -165,6 +187,8 @@ export, share and import work in a web view:
 | clicks `<a download href="blob:…">` (Export tasks) | `begin`, `chunk`…, `end` with action `save` | writes it to *Downloads/To Do Matrix* |
 | `navigator.share({ files })` (Share…) | each file as `stage`, then `share` | opens the share sheet, *Save to Downloads* first |
 | `todomatrixApp.about()` | `about` | opens `AboutActivity` |
+| `todomatrixApp.settings()` (⋯ → App settings) | `settings` | opens Settings |
+| `todomatrixApp.settingsShown()` (as the page starts) | `settings-shown` | no ⚙ button of the app's over this page |
 | `todomatrixApp.counts(c)` | `counts` | nothing: the widget is the phone mode's |
 
 **The page is a device of its own.** It keeps its tasks in localStorage for
@@ -181,7 +205,7 @@ guide.
 *Connect to a server* holds an ordered list of servers (`core/ServerList`:
 an address — read by `ServerOrigin.parse`, so the same address typed two ways
 is one server, and a repeat is refused — and an optional name), edited on the
-**Servers** screen (`ui/ServersScreen.kt`, reached from ⋮ / ⋯ → *Servers…*):
+**Servers** screen (`ui/ServersScreen.kt`, reached from Settings / ⋯ → *Servers…*):
 add, edit, remove, move up and down, and **Use** one now. The order is the
 order failover tries them; one is *in use*, and the web view's origin lock
 (`NavigationPolicy`, `PageBridge`) is that one's — using another builds a
@@ -204,7 +228,8 @@ holding every rule:
   first **in list order** that answers is switched to — its start page, not
   the same path. The list is never reordered;
 - if none answers, the page stays (it works from this phone's storage), a
-  line under the bar says so with **Retry**, every server is probed every
+  slim line above it says so with **Retry** (only while that holds; Settings
+  shows it too), every server is probed every
   15 s, and the first to answer is switched to — or, if it is the one in
   use, reloaded, which is not a switch and is not journalled;
 - with **one** server there is nowhere to fail over to: nothing is
@@ -267,6 +292,8 @@ the next launch tries again.
   in the phone mode (`EXTRA_MODE=phone`). A server's page keeps its tasks
   where nothing outside it can read them.
 - **Switch** (dynamic shortcut, action `SWITCH`, `EXTRA_MODE`).
+- **Settings** (static shortcut, action `SETTINGS`): the app's Settings in
+  either mode — the first screen before a mode has been chosen.
 
 ## Permissions
 
@@ -321,7 +348,7 @@ apps/android/
             MainActivity, TodoMatrixApp (TaskFileStore, ModeStore,
             SyncSettingsStore), SyncRunner, ServerWatch, Failovers,
             ui/ (Theme, Parts, PhoneApp, Sheets, SetupScreen, ServerScreen,
-            ServersScreen + HistoryScreen, DevMark), ServerWeb, PageBridge +
+            SettingsScreen, ServersScreen + HistoryScreen, DevMark), ServerWeb, PageBridge +
             assets/todomatrix-bridge.js,
             LegacyReader, CountsWidget, Shortcuts, Downloads, Sharing,
             SaveToDownloadsActivity, AboutActivity

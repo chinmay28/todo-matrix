@@ -71,6 +71,17 @@ describe('todomatrix-bridge.js', () => {
     ]);
   });
 
+  it('opens the app\'s Settings and says the page offers them, as one-way messages', () => {
+    const sent = installPort();
+    const app = (window as Win).todomatrixApp as { settings(): void; settingsShown(): void };
+    app.settingsShown();
+    app.settings();
+    expect(sent).toEqual([
+      { t: 'settings-shown', re: 0 },
+      { t: 'settings', re: 0 },
+    ]);
+  });
+
   it('turns a blob download into begin, chunks and end, with the bytes intact', async () => {
     const sent = installPort();
     const body = '{"tasks":[]}\n';
