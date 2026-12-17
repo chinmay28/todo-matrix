@@ -26,17 +26,21 @@ enum class AppMode(val id: String) {
 
 /**
  * What the app remembers about its mode: which one (null until the first
- * screen is answered), the server's address (kept while the phone mode is in
- * use, so switching back is one tap), and whether an earlier version's tasks
- * have been brought across yet ([Legacy]).
+ * screen is answered), the servers of "Connect to a server" and which one is
+ * in use ([ServerList]; kept while the phone mode is in use, so switching
+ * back is one tap), and whether an earlier version's tasks have been brought
+ * across yet ([Legacy]).
  */
 data class ModeState(
     val mode: AppMode? = null,
-    val serverAddress: String = "",
+    val servers: ServerList = ServerList(),
     val legacyDone: Boolean = false,
 ) {
-    /** The remembered server, when the address reads as one. */
-    val server: ServerOrigin? get() = ServerOrigin.parse(serverAddress).getOrNull().takeIf { serverAddress.isNotBlank() }
+    /** The server in use, if there is one. */
+    val server: ServerOrigin? get() = servers.active?.origin
+
+    /** Its address ("http://pi.local:8688"), or "" — what the phone mode's sync offers to sync with. */
+    val serverAddress: String get() = servers.active?.address ?: ""
 }
 
 /** What the app shows. */
@@ -51,6 +55,12 @@ sealed class Screen {
     data class Server(val origin: ServerOrigin) : Screen()
 
     data object Phone : Screen()
+
+    /** The list of servers ("Servers…"), from either mode; Back returns to the mode in use. */
+    data object Servers : Screen()
+
+    /** The failover journal ("Failover history"); Back returns to [back]. */
+    data class History(val back: Screen) : Screen()
 }
 
 /** A change of mode: what to remember, and what to show. */
@@ -82,23 +92,52 @@ object Modes {
     }
 
     /** The first screen's Continue with the server card chosen and [address] typed. */
-    fun connect(state: ModeState, address: String): Result<Switch> = ServerOrigin.parse(address).map { o ->
-        Switch(state.copy(mode = AppMode.SERVER, serverAddress = o.toString()), Screen.Server(o))
+    fun connect(state: ModeState, address: String): Result<Switch> = state.servers.connect(address).map { list ->
+        Switch(state.copy(mode = AppMode.SERVER, servers = list), Screen.Server(list.active!!.origin))
     }
+
+    /**
+     * "Use" on a server in the list: it becomes the one in use and the
+     * server mode shows it. A manual switch, not a failover.
+     */
+    fun use(state: ModeState, index: Int): Switch? {
+        val list = state.servers.use(index)
+        val entry = list.entries.getOrNull(index) ?: return null
+        return Switch(state.copy(mode = AppMode.SERVER, servers = list), Screen.Server(entry.origin))
+    }
+
+    /**
+     * A failover moved to [index]: only the server in use changes (the list
+     * keeps its order), and its start page shows.
+     */
+    fun failover(state: ModeState, index: Int): Switch? = use(state, index)
+
+    /** The list was edited on the Servers screen; nothing else changes. */
+    fun edit(state: ModeState, servers: ServerList): ModeState = state.copy(servers = servers)
+
+    /**
+     * Removes a server. While the server mode is in use the last one stays —
+     * the way out is the phone mode, as when no server is set.
+     */
+    fun remove(state: ModeState, index: Int): Result<ModeState> =
+        state.servers.remove(index, keepOne = state.mode == AppMode.SERVER).map { state.copy(servers = it) }
 
     /** Back on the first screen: where it returns to, or null to leave the app. */
     fun back(state: ModeState, setup: Screen.Setup): Screen? = setup.returnTo?.let { screen(state.copy(mode = it)) }
 
+    /** Back from the Servers screen: the mode in use, showing the server now in use. */
+    fun back(state: ModeState): Screen = screen(state)
+
     /** The badge that always says which mode is showing. */
     fun badge(state: ModeState, mode: AppMode): String = when (mode) {
         AppMode.PHONE -> "On this phone"
-        AppMode.SERVER -> state.server?.label ?: "Server"
+        AppMode.SERVER -> state.servers.active?.label ?: "Server"
     }
 
     /** The one-tap switch's label, from [mode]. */
     fun switchLabel(state: ModeState, mode: AppMode): String = when (mode.other) {
         AppMode.PHONE -> "Use this phone"
-        AppMode.SERVER -> state.server?.let { "Use the server (${it.label})" } ?: "Use a server…"
+        AppMode.SERVER -> state.servers.active?.let { "Use the server (${it.label})" } ?: "Use a server…"
     }
 
     /** The launcher shortcut's short label (launchers cut long ones). */

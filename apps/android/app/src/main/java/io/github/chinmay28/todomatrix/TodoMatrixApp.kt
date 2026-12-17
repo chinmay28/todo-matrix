@@ -7,6 +7,7 @@ import android.util.AtomicFile
 import io.github.chinmay28.todomatrix.core.AppMode
 import io.github.chinmay28.todomatrix.core.ModeState
 import io.github.chinmay28.todomatrix.core.PhoneSync
+import io.github.chinmay28.todomatrix.core.ServerList
 import io.github.chinmay28.todomatrix.core.SyncSettings
 import io.github.chinmay28.todomatrix.core.TaskBook
 import io.github.chinmay28.todomatrix.core.TaskFile
@@ -28,12 +29,22 @@ class TodoMatrixApp : Application() {
 
     val modes: ModeStore by lazy { ModeStore(this) }
 
+    /** The failover journal, the in-app notice and the notification, for the server mode and the phone mode's sync alike. */
+    val failovers: Failovers by lazy { Failovers(this) }
+
     /**
      * The phone mode's sync. Its bookkeeping is files/sync.json, beside the
      * tasks and never in them: tasks.json stays a backup file, byte for byte.
+     * It fails over to the servers of "Connect to a server" in their order.
      */
     val sync: SyncRunner by lazy {
-        SyncRunner(tasks, PhoneSync(tasks, TaskFileStore(File(filesDir, SYNC_NAME), "sync")), SyncSettingsStore(this))
+        SyncRunner(
+            tasks,
+            PhoneSync(tasks, TaskFileStore(File(filesDir, SYNC_NAME), "sync")),
+            SyncSettingsStore(this),
+            servers = { modes.load().servers },
+            failovers = failovers,
+        )
     }
 
     companion object {
@@ -81,19 +92,26 @@ class TaskFileStore(private val file: File, private val stem: String = "tasks") 
     }
 }
 
-/** The remembered [ModeState], in the app's preferences. */
+/**
+ * The remembered [ModeState], in the app's preferences. The servers are a
+ * JSON list ([ServerList.encode]); a phone updated from a version with one
+ * address starts with that address as the only entry. The address in use is
+ * still written where that version kept it, so going back to it finds it.
+ */
 class ModeStore(context: Context) {
     private val prefs: SharedPreferences = context.getSharedPreferences("mode", Context.MODE_PRIVATE)
 
     fun load(): ModeState = ModeState(
         mode = AppMode.of(prefs.getString(KEY_MODE, null)),
-        serverAddress = prefs.getString(KEY_ADDRESS, "") ?: "",
+        servers = ServerList.decode(prefs.getString(KEY_SERVERS, null))
+            ?: ServerList.migrate(prefs.getString(KEY_ADDRESS, "") ?: ""),
         legacyDone = prefs.getBoolean(KEY_LEGACY, false),
     )
 
     fun save(s: ModeState) {
         prefs.edit()
             .putString(KEY_MODE, s.mode?.id)
+            .putString(KEY_SERVERS, s.servers.encode())
             .putString(KEY_ADDRESS, s.serverAddress)
             .putBoolean(KEY_LEGACY, s.legacyDone)
             .apply()
@@ -102,6 +120,7 @@ class ModeStore(context: Context) {
     private companion object {
         const val KEY_MODE = "mode"
         const val KEY_ADDRESS = "server_address"
+        const val KEY_SERVERS = "servers"
         const val KEY_LEGACY = "legacy_done"
     }
 }
@@ -113,10 +132,11 @@ class SyncSettingsStore(context: Context) {
     fun load(): SyncSettings = SyncSettings(
         enabled = prefs.getBoolean(KEY_ENABLED, false),
         address = prefs.getString(KEY_ADDRESS, "") ?: "",
+        using = prefs.getString(KEY_USING, "") ?: "",
     )
 
     fun save(s: SyncSettings) {
-        prefs.edit().putBoolean(KEY_ENABLED, s.enabled).putString(KEY_ADDRESS, s.address).apply()
+        prefs.edit().putBoolean(KEY_ENABLED, s.enabled).putString(KEY_ADDRESS, s.address).putString(KEY_USING, s.using).apply()
     }
 
     /** When an exchange last worked, in epoch milliseconds; null when none has. */
@@ -130,5 +150,6 @@ class SyncSettingsStore(context: Context) {
         const val KEY_ENABLED = "enabled"
         const val KEY_ADDRESS = "address"
         const val KEY_LAST = "last_sync_at"
+        const val KEY_USING = "using"
     }
 }

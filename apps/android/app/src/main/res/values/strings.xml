@@ -51,4 +51,50 @@
     <string name="q_schedule">Schedule</string>
     <string name="q_delegate">Delegate</string>
     <string name="q_later">Later</string>
+    <!-- Servers and failover -->
+    <string name="servers_title">Servers</string>
+    <string name="servers_menu">Servers…</string>
+    <string name="servers_intro">The servers of Connect to a server, in the order the app tries them. If the one in use cannot be reached, the app switches to the next one here that answers, and tells you. It never switches back by itself: tap Use.</string>
+    <string name="servers_pages">Each server\'s page keeps its own copy of your tasks on this phone. Turn on sync in each one\'s ⋯ menu, and they all hold the same tasks.</string>
+    <string name="servers_in_use">In use</string>
+    <string name="servers_use">Use</string>
+    <string name="servers_up">Move up</string>
+    <string name="servers_down">Move down</string>
+    <string name="servers_edit">Edit</string>
+    <string name="servers_remove">Remove</string>
+    <string name="servers_save">Save</string>
+    <string name="servers_cancel">Cancel</string>
+    <string name="servers_add_title">Add a server</string>
+    <string name="servers_add">Add</string>
+    <string name="servers_address">Server address</string>
+    <string name="servers_name">Name (optional)</string>
+    <string name="servers_address_hint">e.g. 192.168.1.21 (port 8688 is assumed) or https://todo2.example.com</string>
+    <string name="servers_empty">No servers yet. Add one to use Connect to a server.</string>
+    <string name="servers_use_phone">Use this phone</string>
+    <string name="servers_history">Failover history</string>
+    <string name="servers_history_count">Failover history (%1$d)</string>
+    <string name="back">Back</string>
+
+    <string name="history_title">Failover history</string>
+    <string name="history_intro">The last 20 times the app switched servers by itself, or found none answering. Newest first.</string>
+    <string name="history_empty">No failovers yet.</string>
+    <string name="history_clear">Clear</string>
+    <string name="history_kind_failover">Switched servers</string>
+    <string name="history_kind_none">No server answered</string>
+
+    <string name="none_reachable">None of your servers can be reached. The page keeps working on this phone.</string>
+    <string name="retry">Retry</string>
+    <string name="notice_history">History</string>
+    <string name="sync_fallback">Syncing with %1$s for now: %2$s could not be reached. Turn sync off and on again to go back to it.</string>
+    <plurals name="sync_spares">
+        <item quantity="one">If %1$s cannot be reached, the phone syncs with your other server (Servers…) instead, and tells you.</item>
+        <item quantity="other">If %1$s cannot be reached, the phone syncs with the next of your %2$d other servers (Servers…) that answers, and tells you.</item>
+    </plurals>
+
+    <string name="failover_channel">Server failover</string>
+    <string name="failover_channel_description">When the app switches to another of your servers because the one in use cannot be reached.</string>
+    <string name="failover_title">Switched servers</string>
+    <string name="notify_why">Allow notifications, so the app can tell you when it switches to another server.</string>
+    <string name="notify_allow">Continue</string>
+    <string name="notify_not_now">Not now</string>
 </resources>

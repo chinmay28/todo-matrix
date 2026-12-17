@@ -12,6 +12,31 @@ without one is an ordinary commit and is skipped; a tag without one fails.
 `## Unreleased` never matches a version — rename it to the version when
 cutting the release.
 
+## v2026.12.17
+
+### Android: several servers, and automatic failover
+
+*Connect to a server* now holds a list of servers instead of one address
+(**⋮ / ⋯ → Servers…**): add them with an optional name, reorder, edit,
+remove, and **Use** any one now. The address you had becomes the first and
+only entry.
+
+- **Failover.** While a server's page is open, the app checks every 15
+  seconds that it answers (its page, `GET /`, so it works with sync off). Two
+  misses in a row, or a page that does not load and a miss after it, and the
+  app opens the first server in your list that answers. It does not switch
+  back by itself. If none answers it says so and keeps trying them all.
+- **You are told.** *Couldn't reach A — switched to B* appears in the app
+  (with **History**) and as a notification on the new *Server failover*
+  channel. The app now asks for the notification permission (Android 13+),
+  only when you save a second server; without it the in-app notice still
+  shows.
+- **Failover history** keeps the last 20 events — when, from, to and why —
+  across restarts, with **Clear**.
+- **Run on this phone's sync fails over too**: when its server cannot be
+  reached it moves to the first of your servers that answers, announced the
+  same way. With no network at all nothing is announced.
+
 ## v2026.12.16
 
 ### Sync between devices

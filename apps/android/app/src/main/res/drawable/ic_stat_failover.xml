@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The failover notification's status-bar icon: the switch shortcut's two
+     opposed arrows, white on nothing, as status-bar icons must be. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M28,8l10,9l-10,9v-6h-18v-6h18z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M20,22v6h18v6h-18v6l-10,-9z" />
+</vector>

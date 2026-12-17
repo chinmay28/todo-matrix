@@ -27,6 +27,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
@@ -42,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import io.github.chinmay28.todomatrix.R
 import io.github.chinmay28.todomatrix.SyncRunner
 import io.github.chinmay28.todomatrix.core.Action
 import io.github.chinmay28.todomatrix.core.Backup
@@ -210,7 +213,7 @@ fun MenuSheet(
                 onClose()
                 actions.switchMode()
             }
-            TmButton("Change server…") {
+            TmButton(stringResource(R.string.servers_menu)) {
                 onClose()
                 actions.changeServer()
             }
@@ -247,6 +250,13 @@ private fun SyncSection(sync: SyncRunner, serverAddress: String, onConflicts: ()
             color = c.muted,
             fontSize = 14.5.sp,
         )
+        // Failover (SyncRunner): where sync is now, or where it would go.
+        val fallback = status.fallback
+        if (fallback != null) {
+            Text(stringResource(R.string.sync_fallback, fallback, status.label ?: ""), color = c.text, fontSize = 14.5.sp)
+        } else if (status.spares > 0) {
+            Text(pluralStringResource(R.plurals.sync_spares, status.spares, status.label ?: "", status.spares), color = c.muted, fontSize = 14.5.sp)
+        }
         val failure = status.failure
         if (failure != null && !status.syncing) {
             Text(SyncWords.failureText(failure, status.label ?: ""), color = c.danger, fontSize = 14.5.sp)

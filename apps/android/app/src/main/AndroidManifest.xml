@@ -1,12 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- INTERNET, and nothing else: "Connect to a server" opens a self-hosted
-         To Do Matrix in a web view. "Run on this phone" makes no request at
-         all unless sync is turned on in its menu, and then only to the server
-         named there. Saving a backup goes through MediaStore (no storage permission
-         from Android 10), opening one through the system picker. -->
+    <!-- INTERNET: "Connect to a server" opens a self-hosted To Do Matrix in a
+         web view. "Run on this phone" makes no request at all unless sync is
+         turned on in its menu, and then only to the server named there (or,
+         when that cannot be reached, the servers of "Connect to a server").
+         Saving a backup goes through MediaStore (no storage permission from
+         Android 10), opening one through the system picker. -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- POST_NOTIFICATIONS (Android 13+): to say "Couldn't reach A — switched
+         to B" when the app fails over to another of your servers. Asked for
+         only when a second server is saved; refused, the app works the same
+         and says it in the app instead. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <!-- allowBackup off, as before: the tasks are a file the app rewrites, and
          the server mode's page keeps its own in the web view's storage, which
